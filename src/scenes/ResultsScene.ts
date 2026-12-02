@@ -118,14 +118,18 @@ export class ResultsScene extends Phaser.Scene {
         ? STRINGS.newWorld(WORLDS[outcome.unlockedWorld]?.name ?? '')
         : outcome?.unlockedStageId
           ? STRINGS.newStage
-          : this.payload.newLooks?.[0]
-            ? STRINGS.newLook(this.payload.newLooks[0])
-            : won && outcome?.newBestScore
+          : won && outcome?.newBestScore
               ? STRINGS.newBest
               : won && !next
                 ? STRINGS.allDone
                 : null,
     );
+    // New cosmetics get their own toast above the panel, so they never hide an unlock message.
+    const look = this.payload.newLooks?.[0];
+    if (look) {
+      const toast = label(this, GAME_WIDTH / 2, 30, STRINGS.newLook(look), { size: 30, weight: '700', color: CSS.gold, strokeThickness: 8 });
+      this.tweens.add({ targets: toast, scale: { from: 0, to: 1 }, delay: 1700, duration: 400, ease: 'Back.Out' });
+    }
     const world = findStage(stageId)?.world ?? 0;
     this.buttons([
       { text: STRINGS.retry, onClick: () => this.go('Game', { mode: 'stage', stageId }), primary: !won },

@@ -35,6 +35,8 @@ export interface SaveData {
   endlessBest: number;
   settings: Settings;
   cosmetics: Cosmetics;
+  /** Bumped by Reset progress, so runs started before a reset can't write into the fresh save. */
+  generation: number;
 }
 
 export const SAVE_KEY = 'ninja-mission/save';
@@ -56,6 +58,7 @@ export function defaultSave(): SaveData {
     endlessBest: 0,
     settings: { ...DEFAULT_SETTINGS },
     cosmetics: { scarf: 'red', shuriken: 'classic' },
+    generation: 0,
   };
 }
 
@@ -115,6 +118,7 @@ function sanitize(raw: unknown): SaveData {
       scarf: typeof c.scarf === 'string' ? c.scarf : base.cosmetics.scarf,
       shuriken: typeof c.shuriken === 'string' ? c.shuriken : base.cosmetics.shuriken,
     },
+    generation: typeof r.generation === 'number' && Number.isInteger(r.generation) && r.generation >= 0 ? r.generation : 0,
   };
 }
 
@@ -126,6 +130,23 @@ export class Progress {
   constructor(store: KeyValueStore | null) {
     this.store = store;
     this.data = this.load();
+  }
+
+  /** True when the last write failed, so memory is newer than storage. */
+  private unsaved = false;
+
+  /**
+   * Re-read storage before every change, so a second open tab can't overwrite newer progress
+   * with its stale copy. Skipped when our own last write failed (memory is the newest copy then).
+   */
+  private sync(): void {
+    if (!this.store || this.unsaved) return;
+    try {
+      const raw = this.store.getItem(SAVE_KEY);
+      if (raw) this.data = sanitize(JSON.parse(raw));
+    } catch {
+      // Keep the in-memory copy.
+    }
   }
 
   private load(): SaveData {
@@ -140,7 +161,9 @@ export class Progress {
   save(): void {
     try {
       this.store?.setItem(SAVE_KEY, JSON.stringify(this.data));
+      this.unsaved = false;
     } catch {
+      this.unsaved = true;
       // Private mode or full storage: keep playing with in-memory progress.
     }
   }
@@ -189,9 +212,15 @@ export class Progress {
     return (fresh ?? unlocked.at(-1) ?? ALL_STAGES[0])?.id ?? 'w1-s1';
   }
 
-  recordResult(stageId: string, result: RunResult): RecordOutcome {
+  /**
+   * Save a finished stage. Pass the `generation` read when the run started: results from
+   * runs that began before a Reset progress are ignored.
+   */
+  recordResult(stageId: string, result: RunResult, generation?: number): RecordOutcome {
+    this.sync();
     const stage = findStage(stageId);
     const outcome: RecordOutcome = { newBestStars: false, newBestScore: false, unlockedStageId: null, unlockedWorld: null };
+    if (generation !== undefined && generation !== this.data.generation) return outcome;
     if (!stage || !result.completed || !this.isUnlocked(stageId)) return outcome;
     const unlockedBefore = new Set(ALL_STAGES.filter((s) => this.isUnlocked(s.id)).map((s) => s.id));
     const worldsBefore = WORLDS.map((_, i) => this.isWorldUnlocked(i));
@@ -211,7 +240,9 @@ export class Progress {
     return outcome;
   }
 
-  recordEndless(score: number): boolean {
+  recordEndless(score: number, generation?: number): boolean {
+    this.sync();
+    if (generation !== undefined && generation !== this.data.generation) return false;
     if (score <= this.data.endlessBest) return false;
     this.data.endlessBest = score;
     this.save();
@@ -220,6 +251,7 @@ export class Progress {
 
   /** Choose a scarf or shuriken; ignored if it's unknown or still locked. */
   selectCosmetic(kind: 'scarf' | 'shuriken', id: string): boolean {
+    this.sync();
     const list = kind === 'scarf' ? SCARVES : SHURIKENS;
     const item = list.find((i) => i.id === id);
     if (!item || !isCosmeticUnlocked(item, this.totalStars())) return false;
@@ -229,14 +261,16 @@ export class Progress {
   }
 
   updateSettings(patch: Partial<Settings>): void {
+    this.sync();
     this.data.settings = { ...this.data.settings, ...patch };
     this.save();
   }
 
   /** Wipe stars and scores (settings are kept). */
   reset(): void {
-    const settings = this.data.settings;
-    this.data = { ...defaultSave(), settings };
+    this.sync();
+    const { settings, generation } = this.data;
+    this.data = { ...defaultSave(), settings, generation: generation + 1 };
     this.save();
   }
 }

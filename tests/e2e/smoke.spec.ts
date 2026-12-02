@@ -54,6 +54,8 @@ test('menus open: settings, practice and dojo', async ({ page }) => {
   await clickGame(page, 1224, 56); // gear
   await waitForScene(page, 'Settings');
   await page.keyboard.press('Escape');
+  await waitForScene(page, 'Title');
+  await page.waitForFunction(() => (window as unknown as { __NINJA__?: Game }).__NINJA__?.scene.isActive('Settings') === false);
   await clickGame(page, 640, 500); // Practice
   await waitForScene(page, 'PracticeSetup');
   await clickGame(page, 100, 60); // Back

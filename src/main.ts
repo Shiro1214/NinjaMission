@@ -48,13 +48,22 @@ const syncOrientation = (): void => {
   if (game.input.keyboard) game.input.keyboard.enabled = !show;
   if (show) {
     game.pause();
+    music.stop();
   } else {
     game.resume();
+    if (audio.context) music.start();
     // The scale manager doesn't track resizes while paused, so re-fit once the game is back.
     requestAnimationFrame(() => game.scale.refresh());
   }
 };
 portraitPhone.addEventListener('change', syncOrientation);
+
+// No music from a hidden tab.
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) music.stop();
+  else if (audio.context && !portraitPhone.matches) music.start();
+});
+
 syncOrientation();
 
 // Handy for debugging and for the browser smoke test.

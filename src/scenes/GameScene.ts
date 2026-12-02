@@ -61,6 +61,8 @@ export class GameScene extends Phaser.Scene {
   private pausing = false;
   private muteIcon!: Phaser.GameObjects.Image;
   private level = 0;
+  /** Save generation when this run started (see Progress.reset). */
+  private generation = 0;
   private ghostTint = 0xffffff;
   private shurikenTexture: string = TEX.shuriken;
   // Tutorial
@@ -92,6 +94,7 @@ export class GameScene extends Phaser.Scene {
 
   create(): void {
     const settings = progress().data.settings;
+    this.generation = progress().data.generation;
     const stage = this.stage;
     const theme = stage ? (WORLDS[stage.world]?.theme ?? 'dojo') : (WORLDS[progress().furthestWorld()]?.theme ?? 'dojo');
     this.backdrop = createBackdrop(this, theme);
@@ -360,11 +363,11 @@ export class GameScene extends Phaser.Scene {
     const data: ResultsData = { mode: this.mode, stageId: this.stage?.id, practice: this.practice, result };
     if (this.mode === 'stage' && this.stage) {
       const before = progress().totalStars();
-      data.outcome = progress().recordResult(this.stage.id, result);
+      data.outcome = progress().recordResult(this.stage.id, result, this.generation);
       data.newLooks = newlyUnlocked(before, progress().totalStars()).map((i) => i.name);
     }
     if (this.mode === 'endless') {
-      data.newBest = progress().recordEndless(result.score);
+      data.newBest = progress().recordEndless(result.score, this.generation);
       data.level = endlessLevel(result.correct) + 1;
     }
     const bossDown = !!this.boss && result.completed;

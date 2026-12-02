@@ -24,7 +24,7 @@ Version 1 was an Android app (Java, 2023–2024). Version 2 is a rebuild for the
 ## Features
 
 - **Five worlds:** Addition Dojo, Subtraction Forest, Multiplication Mountain, Division Temple and Mixed Shrine. Within each world, number ranges grow (up to 10 → 20 → 100) and times tables arrive in school order (×2, ×5, ×10 first).
-- **Stages:** 10 problems and 3 hearts each.
+- **Stages:** 10 problems and 3 hearts each. The first stage is a 6-problem tutorial that can't be failed, and boss stages last until you've landed 10 correct hits.
   - ★ for finishing, ★★ for at most one mistake, ★★★ for no mistakes and fast answers.
   - One star unlocks the next stage.
 - **Boss stages:** each world ends with a big spirit that loses health with every correct answer.

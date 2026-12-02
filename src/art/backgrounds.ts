@@ -35,6 +35,8 @@ function ridge(g: G, color: number, baseY: number, amp: number, step: number, rn
   g.beginPath();
   g.moveTo(0, H);
   heights.forEach((y, i) => g.lineTo(i * step, y));
+  // Finish exactly at the tile edge at the starting height, so the tile wraps without a seam.
+  g.lineTo(W, heights[0] as number);
   g.lineTo(W, H);
   g.closePath();
   g.fillPath();

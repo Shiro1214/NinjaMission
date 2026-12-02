@@ -60,8 +60,10 @@ class MusicPlayer {
     // Skip ahead if the tab was asleep, rather than playing a burst of late notes.
     if (this.nextTime < ctx.currentTime - 0.2) this.nextTime = ctx.currentTime + 0.05;
     const eighth = 60 / BPM / 2;
+    const audible = audio.musicAudible;
     while (this.nextTime < ctx.currentTime + 0.25) {
-      this.playStep(ctx, bus, this.step, this.nextTime);
+      // Keep time while muted or at zero volume, but don't build any audio nodes.
+      if (audible) this.playStep(ctx, bus, this.step, this.nextTime);
       this.nextTime += eighth;
       this.step = (this.step + 1) % MELODY.length;
     }
