@@ -37,6 +37,7 @@ export const STAGES_PER_WORLD = 8;
 export const PROBLEMS_PER_STAGE = 10;
 /** Correct answers needed to defeat a boss. */
 export const BOSS_HEALTH = 10;
+export const TUTORIAL_PROBLEMS = 6;
 
 /** Ghosts per problem across a world's 8 stages (2 → 5). */
 const OPTIONS = [2, 3, 3, 4, 4, 4, 5, 5] as const;
@@ -153,7 +154,8 @@ export const WORLDS: WorldDef[] = WORLD_PLANS.map((plan, w) => ({
       options: OPTIONS[i] ?? 5,
       speed: Math.round(BASE_SPEED * SPEED_GROWTH ** i),
       movements: movementsFor(i, boss),
-      problems: PROBLEMS_PER_STAGE,
+      // The tutorial is short and sweet.
+      problems: w === 0 && i === 0 ? TUTORIAL_PROBLEMS : PROBLEMS_PER_STAGE,
       // More ghosts to read → a little more time for the speed star.
       targetMs: Math.round(plan.baseTargetMs * (1 + (OPTIONS[i] ?? 5) * 0.04)),
       boss,

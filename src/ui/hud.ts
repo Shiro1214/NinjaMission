@@ -38,9 +38,9 @@ export class Hud {
     }
 
     this.scoreText = scene.add
-      .text(GAME_WIDTH - 36, 52, `${STRINGS.score} 0`, {
+      .text(GAME_WIDTH - 36, 118, `${STRINGS.score} 0`, {
         fontFamily: FONT_FAMILY,
-        fontSize: '40px',
+        fontSize: '36px',
         fontStyle: '700',
         color: CSS.gold,
         stroke: CSS.ink,
@@ -58,7 +58,7 @@ export class Hud {
     this.streakText = scene.add
       .text(0, -1, '', { fontFamily: FONT_FAMILY, fontSize: '26px', fontStyle: '700', color: CSS.ink })
       .setOrigin(0.5);
-    this.streakBadge = scene.add.container(GAME_WIDTH - 160, 112, [badgeBg, this.streakText]).setDepth(50).setVisible(false);
+    this.streakBadge = scene.add.container(GAME_WIDTH - 160, 172, [badgeBg, this.streakText]).setDepth(50).setVisible(false);
 
     for (let i = 0; i < opts.ammo; i++) {
       this.ammoIcons.push(scene.add.image(64 + i * 42, 462, TEX.shuriken).setScale(0.8).setDepth(50));
@@ -169,6 +169,19 @@ export class Hud {
       this.scoreText.setText(`${STRINGS.score} ${formatNumber(this.shownScore)}`);
     }
     for (const icon of this.ammoIcons) if (icon.alpha === 1) icon.rotation += dtMs / 900;
+  }
+
+  private levelText: Phaser.GameObjects.Text | null = null;
+
+  /** Endless shows its level under the banner instead of progress dots. */
+  setLevel(level: number): void {
+    if (!this.levelText) {
+      this.levelText = label(this.scene, BANNER.x, BANNER.y + BANNER.h / 2 + 26, '', { size: 30, weight: '700', color: CSS.paper }).setDepth(50);
+    }
+    const text = STRINGS.level(level + 1);
+    if (this.levelText.text === text) return;
+    this.levelText.setText(text);
+    this.scene.tweens.add({ targets: this.levelText, scale: { from: 1.6, to: 1 }, duration: 380, ease: 'Back.Out' });
   }
 
   bannerPosition(): { x: number; y: number } {

@@ -49,7 +49,7 @@ export class BossView {
     }
   }
 
-  damage(health: number, _x: number, _y: number): void {
+  damage(health: number): void {
     this.health = health;
     this.scene.tweens.add({ targets: this.sprite, x: this.sprite.x + 18, duration: 70, yoyo: true, repeat: 1 });
     this.sprite.setTintFill(0xffffff);

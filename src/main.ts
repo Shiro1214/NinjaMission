@@ -4,10 +4,14 @@ import '@fontsource/fredoka/700.css';
 import Phaser from 'phaser';
 import { BootScene } from './scenes/BootScene';
 import { GameScene } from './scenes/GameScene';
+import { PauseScene } from './scenes/PauseScene';
+import { PracticeSetupScene } from './scenes/PracticeSetupScene';
+import { SettingsScene } from './scenes/SettingsScene';
 import { ResultsScene } from './scenes/ResultsScene';
 import { StageIntroScene } from './scenes/StageIntroScene';
 import { TitleScene } from './scenes/TitleScene';
 import { WorldMapScene } from './scenes/WorldMapScene';
+import { STRINGS } from './strings';
 import { COLORS, GAME_HEIGHT, GAME_WIDTH } from './ui/theme';
 
 const game = new Phaser.Game({
@@ -22,8 +26,27 @@ const game = new Phaser.Game({
   },
   input: { activePointers: 3 },
   render: { antialias: true, roundPixels: false },
-  scene: [BootScene, TitleScene, WorldMapScene, StageIntroScene, GameScene, ResultsScene],
+  scene: [BootScene, TitleScene, WorldMapScene, StageIntroScene, GameScene, ResultsScene, PauseScene, SettingsScene, PracticeSetupScene],
 });
+
+// Phones held upright get a "turn sideways" screen, and the game pauses behind it.
+const rotate = document.getElementById('rotate');
+const rotateText = document.getElementById('rotate-text');
+if (rotateText) rotateText.textContent = STRINGS.rotate;
+const portraitPhone = window.matchMedia('(orientation: portrait) and (max-width: 900px)');
+const syncOrientation = (): void => {
+  const show = portraitPhone.matches;
+  rotate?.classList.toggle('show', show);
+  if (show) {
+    game.pause();
+  } else {
+    game.resume();
+    // The scale manager doesn't track resizes while paused, so re-fit once the game is back.
+    requestAnimationFrame(() => game.scale.refresh());
+  }
+};
+portraitPhone.addEventListener('change', syncOrientation);
+syncOrientation();
 
 // Handy for debugging and for the browser smoke test.
 (window as unknown as { __NINJA__?: Phaser.Game }).__NINJA__ = game;

@@ -12,10 +12,24 @@
       body { touch-action: none; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
       #game { position: fixed; inset: 0; }
       #game canvas { display: block; }
+      #rotate {
+        position: fixed; inset: 0; display: none; z-index: 10;
+        align-items: center; justify-content: center; flex-direction: column; gap: 24px;
+        background: #1b1530; color: #fff7e8; text-align: center; padding: 32px;
+        font: 600 28px/1.3 "Fredoka", "Trebuchet MS", system-ui, sans-serif;
+      }
+      #rotate.show { display: flex; }
+      #rotate svg { width: 120px; height: 120px; animation: tilt 2.4s ease-in-out infinite; }
+      @keyframes tilt { 0%, 30% { transform: rotate(0deg); } 60%, 100% { transform: rotate(-90deg); } }
+      @media (prefers-reduced-motion: reduce) { #rotate svg { animation: none; transform: rotate(-90deg); } }
     </style>
   </head>
   <body>
     <div id="game"></div>
+    <div id="rotate" role="alert" aria-live="polite">
+      <svg viewBox="0 0 64 64" aria-hidden="true"><rect x="18" y="4" width="28" height="56" rx="6" fill="#fff7e8" stroke="#ffc94a" stroke-width="4"/><circle cx="32" cy="52" r="3" fill="#1b1530"/></svg>
+      <p id="rotate-text">Turn your device sideways to play!</p>
+    </div>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>
