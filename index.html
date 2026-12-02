@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+    <meta name="theme-color" content="#1b1530" />
+    <meta name="description" content="Ninja Mission — a math-practice game for kids. Throw shurikens at the ghost holding the right answer!" />
+    <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+    <title>Ninja Mission</title>
+    <style>
+      html, body { margin: 0; padding: 0; height: 100%; background: #1b1530; overflow: hidden; }
+      body { touch-action: none; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
+      #game { position: fixed; inset: 0; }
+      #game canvas { display: block; }
+    </style>
+  </head>
+  <body>
+    <div id="game"></div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
