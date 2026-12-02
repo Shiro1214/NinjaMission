@@ -97,11 +97,12 @@ export function button(scene: Phaser.Scene, x: number, y: number, text: string, 
     if (p.id === downPointer) release();
   });
   c.on('pointerup', (p: Phaser.Input.Pointer, _x: number, _y: number, ev: Phaser.Types.Input.EventData) => {
-    ev.stopPropagation();
+    // Only swallow releases of presses that started here, so swipes ending on a button still count.
     if (p.id !== downPointer) return;
-    const cancelled = (p.event as { type?: string } | undefined)?.type === 'touchcancel' || (p.event as { type?: string } | undefined)?.type === 'pointercancel';
+    ev.stopPropagation();
     release();
-    if (disabled || cancelled) return;
+    audio.unlock();
+    if (disabled || p.wasCanceled) return;
     audio.play('click');
     onClick();
   });

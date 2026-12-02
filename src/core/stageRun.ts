@@ -377,10 +377,9 @@ export class StageRun {
     const s = dt / 1000;
     for (const sh of this.shurikens) {
       if (sh.targetId !== null) {
+        // If the target escaped, stop steering but keep the id: the shuriken still can't hit other ghosts.
         const target = this.ghosts.find((g) => g.id === sh.targetId && this.targetable(g));
-        if (!target) {
-          sh.targetId = null;
-        } else {
+        if (target) {
           const want = Math.atan2(target.y - sh.y, target.x - sh.x);
           const cur = Math.atan2(sh.vy, sh.vx);
           let diff = want - cur;

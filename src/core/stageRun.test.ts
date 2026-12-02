@@ -219,6 +219,25 @@ describe('StageRun review fixes', () => {
     expect(run.outcomes).toEqual([]);
   });
 
+  it('an aimed shuriken never hits a different ghost, even after its target escapes', () => {
+    for (let seed = 1; seed <= 20; seed++) {
+      const run = makeRun({ seed, hearts: null, problems: null, level: () => ({ ...ADDITION, options: 5 }) });
+      let aimedAt: number | null = null;
+      for (let t = 0; t < 40_000; t += 16) {
+        const c = run.correctGhost;
+        if (aimedAt === null && run.phase === 'active' && c && c.state === 'active' && c.x < FIELD.escapeX + 8) {
+          run.throwAt(c.x, c.y);
+          aimedAt = c.id;
+        }
+        run.update(16);
+        for (const e of run.drainEvents()) {
+          if ((e.type === 'hit-correct' || e.type === 'hit-wrong') && aimedAt !== null) expect(e.ghostId).toBe(aimedAt);
+          if (e.type === 'problem-start') aimedAt = null;
+        }
+      }
+    }
+  });
+
   it('never scores a correct hit after the ghost has crossed the escape line', () => {
     for (let seed = 1; seed <= 20; seed++) {
       const run = makeRun({ seed, hearts: null, problems: null });

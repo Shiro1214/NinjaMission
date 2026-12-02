@@ -59,7 +59,7 @@ export class StageIntroScene extends Phaser.Scene {
     }
 
     card.add(button(this, cx + 130, 566, STRINGS.go, () => this.start(), { width: 260, height: 90 }));
-    card.add(button(this, cx - 160, 566, STRINGS.back, () => this.scene.start('WorldMap', { world: stage.world }), { width: 200, height: 90, color: COLORS.paper }));
+    card.add(button(this, cx - 160, 566, STRINGS.back, () => this.leave(() => this.scene.start('WorldMap', { world: stage.world })), { width: 200, height: 90, color: COLORS.paper }));
     card.setY(40).setAlpha(0);
     this.tweens.add({ targets: card, y: 0, alpha: 1, duration: 280, ease: 'Back.Out' });
     this.input.keyboard?.once('keydown-ENTER', () => this.start());
@@ -71,8 +71,13 @@ export class StageIntroScene extends Phaser.Scene {
   }
 
   private start(): void {
+    this.leave(() => this.scene.start('Game', { stageId: this.stageId }));
+  }
+
+  /** One-shot guard shared by Go and Back. */
+  private leave(go: () => void): void {
     if (this.starting) return;
     this.starting = true;
-    this.scene.start('Game', { stageId: this.stageId });
+    go();
   }
 }

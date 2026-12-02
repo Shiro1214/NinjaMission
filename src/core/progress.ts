@@ -88,9 +88,18 @@ function sanitize(raw: unknown): SaveData {
   };
   const s = (r.settings ?? {}) as Partial<Record<keyof Settings, unknown>>;
   const c = (r.cosmetics ?? {}) as Partial<Record<keyof Cosmetics, unknown>>;
+  // Stars only count along an unbroken path from the first stage, so a hand-edited save
+  // can't open a stage whose world is still locked.
+  const rawStars = nums(r.stars, 3);
+  const stars: Record<string, number> = {};
+  for (const s of ALL_STAGES) {
+    const v = rawStars[s.id] ?? 0;
+    if (v < 1) break;
+    stars[s.id] = v;
+  }
   return {
     version: 1,
-    stars: nums(r.stars, 3),
+    stars,
     scores: nums(r.scores, Number.MAX_SAFE_INTEGER),
     endlessBest: typeof r.endlessBest === 'number' && Number.isFinite(r.endlessBest) && r.endlessBest > 0 ? Math.floor(r.endlessBest) : 0,
     settings: {
@@ -182,7 +191,7 @@ export class Progress {
   recordResult(stageId: string, result: RunResult): RecordOutcome {
     const stage = findStage(stageId);
     const outcome: RecordOutcome = { newBestStars: false, newBestScore: false, unlockedStageId: null, unlockedWorld: null };
-    if (!stage || !result.completed) return outcome;
+    if (!stage || !result.completed || !this.isUnlocked(stageId)) return outcome;
     const unlockedBefore = new Set(ALL_STAGES.filter((s) => this.isUnlocked(s.id)).map((s) => s.id));
     const worldsBefore = WORLDS.map((_, i) => this.isWorldUnlocked(i));
 
@@ -222,12 +231,10 @@ export class Progress {
 }
 
 function browserStore(): KeyValueStore | null {
+  // Progress already tolerates read and write failures separately, so a full quota
+  // (writes throw) still lets an existing save load.
   try {
-    if (typeof localStorage === 'undefined') return null;
-    const probe = '__ninja_probe__';
-    localStorage.setItem(probe, '1');
-    localStorage.removeItem(probe);
-    return localStorage;
+    return typeof localStorage === 'undefined' ? null : localStorage;
   } catch {
     return null;
   }

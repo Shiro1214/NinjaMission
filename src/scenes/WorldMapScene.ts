@@ -15,6 +15,8 @@ export interface WorldMapData {
 /** One page per world, eight stage nodes along a winding path. Swipe or use the arrows to switch worlds. */
 export class WorldMapScene extends Phaser.Scene {
   private world = 0;
+  /** Set once a navigation starts, so a second tap in the same frame is ignored. */
+  private leaving = false;
   private backdrop!: Backdrop;
   private page!: Phaser.GameObjects.Container;
 
@@ -24,20 +26,22 @@ export class WorldMapScene extends Phaser.Scene {
 
   init(data: WorldMapData): void {
     this.world = Phaser.Math.Clamp(data.world ?? progress().furthestWorld(), 0, WORLDS.length - 1);
+    this.leaving = false;
   }
 
   create(): void {
     this.buildPage();
 
     // Swipe left/right to change world.
-    let startX: number | null = null;
-    this.input.on('pointerdown', (p: Phaser.Input.Pointer) => (startX = p.x));
-    this.input.on('pointerup', (p: Phaser.Input.Pointer) => {
-      if (startX === null) return;
-      const dx = p.x - startX;
-      startX = null;
-      if (Math.abs(dx) > 140) this.go(dx < 0 ? 1 : -1);
-    });
+    // Phaser's pointer remembers where it went down, so a swipe can be judged on release
+    // even when the release lands on a button.
+    const onRelease = (p: Phaser.Input.Pointer): void => {
+      if (p.wasCanceled) return;
+      const dx = p.upX - p.downX;
+      if (Math.abs(dx) > 140 && Math.abs(dx) > Math.abs(p.upY - p.downY)) this.go(dx < 0 ? 1 : -1);
+    };
+    this.input.on('pointerup', onRelease);
+    this.input.on('gameobjectup', (p: Phaser.Input.Pointer) => onRelease(p));
     this.input.keyboard?.on('keydown-LEFT', () => this.go(-1));
     this.input.keyboard?.on('keydown-RIGHT', () => this.go(1));
   }
@@ -48,11 +52,10 @@ export class WorldMapScene extends Phaser.Scene {
 
   private go(dir: number): void {
     const next = this.world + dir;
-    if (next < 0 || next >= WORLDS.length) return;
-    this.world = next;
-    this.children.removeAll(true);
-    this.tweens.killAll();
-    this.buildPage();
+    if (next < 0 || next >= WORLDS.length || this.leaving) return;
+    this.leaving = true;
+    // A clean restart tears down every object, tween and listener of the old page.
+    this.scene.restart({ world: next });
   }
 
   private buildPage(): void {
@@ -64,7 +67,7 @@ export class WorldMapScene extends Phaser.Scene {
     this.page = this.add.container(0, 0);
 
     // Header
-    button(this, 90, 58, STRINGS.back, () => this.scene.start('Title'), { width: 140, height: 70, color: COLORS.paper, fontSize: 30 });
+    button(this, 90, 58, STRINGS.back, () => this.leave(() => this.scene.start('Title')), { width: 140, height: 70, color: COLORS.paper, fontSize: 30 });
     label(this, GAME_WIDTH / 2, 52, `${world.name}  ${world.symbol}`, { size: 52, weight: '700', color: CSS.gold, strokeThickness: 10 });
     for (let i = 0; i < WORLDS.length; i++) {
       const dot = this.add.circle(GAME_WIDTH / 2 + (i - 2) * 30, 104, i === this.world ? 9 : 7, i === this.world ? COLORS.gold : COLORS.paper, i === this.world ? 1 : 0.6);
@@ -110,6 +113,12 @@ export class WorldMapScene extends Phaser.Scene {
     if (this.world < WORLDS.length - 1) button(this, GAME_WIDTH - 80, 640, '▶', () => this.go(1), { width: 100, height: 80, color: COLORS.paper, fontSize: 40 });
   }
 
+  private leave(go: () => void): void {
+    if (this.leaving) return;
+    this.leaving = true;
+    go();
+  }
+
   private stageNode(s: StageDef, x: number, y: number, unlocked: boolean, stars: number, suggested: boolean): Phaser.GameObjects.Container {
     const c = this.add.container(x, y);
     const r = s.boss ? 64 : 48;
@@ -144,8 +153,8 @@ export class WorldMapScene extends Phaser.Scene {
       c.setInteractive({ useHandCursor: true });
       c.on('pointerdown', () => this.tweens.add({ targets: c, scale: 0.92, duration: 80, yoyo: true }));
       c.on('pointerup', (p: Phaser.Input.Pointer) => {
-        if (p.getDistance() > 30) return; // a swipe, not a tap
-        this.scene.start('StageIntro', { stageId: s.id });
+        if (p.wasCanceled || p.getDistance() > 30) return; // cancelled, or a swipe rather than a tap
+        this.leave(() => this.scene.start('StageIntro', { stageId: s.id }));
       });
     }
     return c;

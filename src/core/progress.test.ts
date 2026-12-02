@@ -117,6 +117,34 @@ describe('Progress', () => {
     expect(p.isUnlocked('w1-s2')).toBe(true);
   });
 
+  it('only keeps stars along an unbroken path from the first stage', () => {
+    const store = new MemoryStore();
+    store.setItem(SAVE_KEY, JSON.stringify({ version: 1, stars: { 'w1-s1': 2, 'w1-s2': 1, 'w2-s1': 3 } }));
+    const p = new Progress(store);
+    expect(p.data.stars).toEqual({ 'w1-s1': 2, 'w1-s2': 1 });
+    expect(p.isUnlocked('w2-s2')).toBe(false);
+  });
+
+  it('ignores results for stages that are still locked', () => {
+    const p = new Progress(new MemoryStore());
+    const out = p.recordResult('w2-s1', win(3));
+    expect(out.newBestStars).toBe(false);
+    expect(p.starsFor('w2-s1')).toBe(0);
+  });
+
+  it('still loads a save when writes fail (full storage)', () => {
+    const store = new MemoryStore();
+    new Progress(store).recordResult('w1-s1', win(2));
+    const readOnly: KeyValueStore = {
+      getItem: (k) => store.getItem(k),
+      setItem: () => {
+        throw new Error('QuotaExceededError');
+      },
+      removeItem: () => undefined,
+    };
+    expect(new Progress(readOnly).starsFor('w1-s1')).toBe(2);
+  });
+
   it('reset wipes progress but keeps settings', () => {
     const p = new Progress(new MemoryStore());
     p.recordResult('w1-s1', win(3));
