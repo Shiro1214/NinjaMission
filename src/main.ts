@@ -5,7 +5,9 @@ import Phaser from 'phaser';
 import { BootScene } from './scenes/BootScene';
 import { GameScene } from './scenes/GameScene';
 import { ResultsScene } from './scenes/ResultsScene';
+import { StageIntroScene } from './scenes/StageIntroScene';
 import { TitleScene } from './scenes/TitleScene';
+import { WorldMapScene } from './scenes/WorldMapScene';
 import { COLORS, GAME_HEIGHT, GAME_WIDTH } from './ui/theme';
 
 const game = new Phaser.Game({
@@ -20,7 +22,7 @@ const game = new Phaser.Game({
   },
   input: { activePointers: 3 },
   render: { antialias: true, roundPixels: false },
-  scene: [BootScene, TitleScene, GameScene, ResultsScene],
+  scene: [BootScene, TitleScene, WorldMapScene, StageIntroScene, GameScene, ResultsScene],
 });
 
 // Handy for debugging and for the browser smoke test.

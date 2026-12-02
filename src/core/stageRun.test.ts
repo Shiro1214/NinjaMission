@@ -163,13 +163,19 @@ describe('StageRun', () => {
 
   it('ends a goal-based (boss) run once enough correct answers are reached', () => {
     const run = makeRun({ problems: null, goalCorrect: 2 });
+    expect(run.bossHealth).toBe(2);
+    waitForProblem(run);
+    hit(run, 'wrong');
+    expect(run.bossHealth).toBe(2);
+    finishProblem(run);
     for (let i = 0; i < 2; i++) {
       waitForProblem(run);
       hit(run, 'correct');
       finishProblem(run);
     }
     expect(run.phase).toBe('done');
-    expect(run.result().completed).toBe(true);
+    expect(run.bossHealth).toBe(0);
+    expect(run.result()).toMatchObject({ completed: true, correct: 2, mistakes: 1, problemsPlayed: 3 });
   });
 
   it('slows ghosts in Relaxed mode', () => {
@@ -188,6 +194,21 @@ describe('StageRun', () => {
 });
 
 describe('StageRun review fixes', () => {
+  it('a throw aimed at one ghost passes through the others on the way', () => {
+    // Five ghosts make paths cross; every aimed throw must land on the ghost that was tapped.
+    const five: LevelParams = { ...ADDITION, options: 5, movements: ['drifter'] };
+    for (let seed = 1; seed <= 15; seed++) {
+      const run = makeRun({ seed, level: () => five, hearts: null, problems: null });
+      waitForProblem(run);
+      const target = run.ghosts[run.ghosts.length - 1];
+      if (!target) throw new Error('no ghost');
+      run.throwAt(target.x, target.y);
+      const events = runUntil(run, (ev) => ev.some((e) => e.type === 'hit-correct' || e.type === 'hit-wrong'), 3000);
+      const hitEvent = events.find((e) => e.type === 'hit-correct' || e.type === 'hit-wrong');
+      expect(hitEvent && 'ghostId' in hitEvent && hitEvent.ghostId).toBe(target.id);
+    }
+  });
+
   it('cannot hit a ghost whose number is still off screen', () => {
     const run = makeRun();
     runUntil(run, () => run.phase === 'active');

@@ -17,7 +17,7 @@ export class TitleScene extends Phaser.Scene {
     const title = label(this, GAME_WIDTH / 2, 190, STRINGS.gameTitle, { size: 128, weight: '700', color: CSS.gold, strokeThickness: 16 });
     this.tweens.add({ targets: title, y: 200, duration: 1800, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
     label(this, GAME_WIDTH / 2, 300, STRINGS.tagline, { size: 38 });
-    button(this, GAME_WIDTH / 2, 440, STRINGS.play, () => this.scene.start('Game', { stageId: 'w1-s1' }), { width: 320, height: 100 });
+    button(this, GAME_WIDTH / 2, 440, STRINGS.play, () => this.scene.start('WorldMap'), { width: 320, height: 100 });
   }
 
   override update(_t: number, delta: number): void {

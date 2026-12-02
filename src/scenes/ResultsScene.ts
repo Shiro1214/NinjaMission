@@ -1,6 +1,8 @@
 import Phaser from 'phaser';
 import { audio } from '../audio/sfx';
 import { TEX } from '../art/textures';
+import { findStage, nextStage, WORLDS } from '../core/catalogue';
+import { progress } from '../core/progress';
 import { STRINGS, formatNumber, formatTime } from '../strings';
 import { button, panel } from '../ui/button';
 import { label } from '../ui/text';
@@ -30,7 +32,7 @@ export class ResultsScene extends Phaser.Scene {
     this.tweens.add({ targets: dim, alpha: 1, duration: 250 });
 
     const root = this.add.container(0, 0);
-    root.add(panel(this, cx, 362, 680, 590, { radius: 36 }));
+    root.add(panel(this, cx, 362, 720, 600, { radius: 36 }));
     const won = result.completed;
     root.add(label(this, cx, 132, won ? STRINGS.stageClear : STRINGS.tryAgain, { size: 64, weight: '700', color: won ? CSS.gold : CSS.paper, strokeThickness: 10 }));
 
@@ -70,14 +72,28 @@ export class ResultsScene extends Phaser.Scene {
       root.add(label(this, cx, 370, STRINGS.tryAgainSub, { size: 34, color: CSS.ink, stroke: CSS.paper, strokeThickness: 0, wrapWidth: 560 }));
     }
 
+    const outcome = this.payload.outcome;
+    const next = nextStage(stageId);
+    const canGoNext = won && !!next && progress().isUnlocked(next.id);
+    const stage = findStage(stageId);
+
+    // Celebrate unlocks and personal bests.
+    const news = outcome?.unlockedWorld != null ? STRINGS.newWorld(WORLDS[outcome.unlockedWorld]?.name ?? '') : outcome?.unlockedStageId ? STRINGS.newStage : outcome?.newBestScore && won ? STRINGS.newBest : won && !next ? STRINGS.allDone : null;
+    if (news) {
+      const ribbon = label(this, cx, 512, news, { size: 32, weight: '700', color: CSS.gold, strokeThickness: 8 });
+      root.add(ribbon);
+      this.tweens.add({ targets: ribbon, scale: { from: 0, to: 1 }, delay: 1300, duration: 400, ease: 'Back.Out' });
+    }
+
     const buttons = [
-      button(this, cx - 150, 568, STRINGS.retry, () => this.restart(stageId), { width: 240, color: won ? COLORS.paper : COLORS.gold }),
-      button(this, cx + 150, 568, STRINGS.home, () => this.home(), { width: 240, color: won ? COLORS.gold : COLORS.paper }),
+      button(this, cx - 210, 590, STRINGS.retry, () => this.restart(stageId), { width: 190, height: 80, color: won ? COLORS.paper : COLORS.gold }),
+      button(this, cx, 590, STRINGS.map, () => this.toMap(stage?.world ?? 0), { width: 190, height: 80, color: COLORS.paper }),
+      button(this, cx + 210, 590, STRINGS.next, () => next && this.toNext(next.id), { width: 190, height: 80, disabled: !canGoNext }),
     ];
     buttons.forEach((b) => root.add(b));
 
-    root.setScale(0.8).setAlpha(0);
-    this.tweens.add({ targets: root, scale: 1, alpha: 1, duration: 320, ease: 'Back.Out' });
+    root.setY(50).setAlpha(0);
+    this.tweens.add({ targets: root, y: 0, alpha: 1, duration: 320, ease: 'Back.Out' });
   }
 
   private restart(stageId: string): void {
@@ -87,10 +103,17 @@ export class ResultsScene extends Phaser.Scene {
     this.scene.start('Game', { stageId });
   }
 
-  private home(): void {
+  private toMap(world: number): void {
     if (this.leaving) return;
     this.leaving = true;
     this.scene.stop('Game');
-    this.scene.start('Title');
+    this.scene.start('WorldMap', { world });
+  }
+
+  private toNext(stageId: string): void {
+    if (this.leaving) return;
+    this.leaving = true;
+    this.scene.stop('Game');
+    this.scene.start('StageIntro', { stageId });
   }
 }

@@ -57,7 +57,7 @@ export interface ShurikenState {
   y: number;
   vx: number;
   vy: number;
-  /** Ghost this shuriken gently homes toward (aim assist), if any. */
+  /** Ghost this shuriken was aimed at (aim assist); it only hits that ghost. */
   targetId: number | null;
 }
 
@@ -160,6 +160,12 @@ export class StageRun {
     if (g.state !== 'active') return false;
     if (g.x > FIELD.width - GHOST_RADIUS * 0.5) return false;
     return !(g.correct && g.x <= FIELD.escapeX);
+  }
+
+  /** Remaining boss health for goal-based runs (null for normal stages). */
+  get bossHealth(): number | null {
+    const goal = this.config.goalCorrect;
+    return goal == null ? null : Math.max(0, goal - this.correct);
   }
 
   get correctGhost(): GhostState | undefined {
@@ -395,6 +401,8 @@ export class StageRun {
     for (const sh of this.shurikens) {
       for (const g of this.ghosts) {
         if (!this.targetable(g)) continue;
+        // A throw aimed at a ghost flies past the others: children pick an answer, not a path.
+        if (sh.targetId !== null && sh.targetId !== g.id) continue;
         if (Math.hypot(g.x - sh.x, g.y - sh.y) > GHOST_RADIUS * g.scale + SHURIKEN_RADIUS) continue;
         sh.x = Number.POSITIVE_INFINITY; // consumed
         if (g.correct) this.onCorrect(g);

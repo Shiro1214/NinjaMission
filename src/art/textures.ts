@@ -19,6 +19,9 @@ export const TEX = {
   ninjaBody: 'ninja-body',
   ninjaArm: 'ninja-arm',
   check: 'mark-check',
+  lock: 'lock',
+  boss: 'boss',
+  bossFace: 'boss-face',
   cross: 'mark-cross',
 } as const;
 
@@ -237,7 +240,77 @@ function drawCross(g: G): void {
   g.lineBetween(40, 20, 20, 40);
 }
 
+function drawLock(g: G): void {
+  g.lineStyle(7, ART.ink, 1);
+  g.beginPath();
+  g.arc(24, 24, 12, Math.PI, 0, false);
+  g.strokePath();
+  g.lineStyle(4, 0xb9b3d1, 1);
+  g.beginPath();
+  g.arc(24, 24, 12, Math.PI, 0, false);
+  g.strokePath();
+  g.fillStyle(0xffc94a, 1);
+  g.fillRoundedRect(8, 22, 32, 26, 6);
+  g.lineStyle(4, ART.ink, 1);
+  g.strokeRoundedRect(8, 22, 32, 26, 6);
+  g.fillStyle(ART.ink, 1);
+  g.fillCircle(24, 33, 4);
+  g.fillRect(22, 33, 4, 8);
+}
+
+/** The big boss spirit: a horned, grumpy-but-cute ghost. */
+function drawBoss(g: G, s: number): void {
+  const cx = 130 * s;
+  const purple = 0x8f6bff;
+  const shade = 0x6a4ad6;
+  // Horns
+  for (const dir of [-1, 1]) {
+    const hx = cx + dir * 62 * s;
+    const pts = [
+      new Phaser.Math.Vector2(hx - 18 * s * dir, 64 * s),
+      new Phaser.Math.Vector2(hx + 22 * s * dir, 8 * s),
+      new Phaser.Math.Vector2(hx + 16 * s * dir, 74 * s),
+    ];
+    g.fillStyle(0xffe1a8, 1);
+    g.fillPoints(pts, true);
+    g.lineStyle(6 * s, ART.ink, 1);
+    g.strokePoints(pts, true);
+  }
+  g.fillStyle(purple, 1);
+  ghostPath(g, cx, 30 * s, 110 * s, 230 * s);
+  g.fillPath();
+  g.fillStyle(shade, 0.6);
+  g.fillEllipse(cx + 58 * s, 170 * s, 70 * s, 130 * s);
+  g.fillStyle(purple, 1);
+  g.fillEllipse(cx + 26 * s, 160 * s, 90 * s, 140 * s);
+  g.lineStyle(8 * s, ART.ink, 1);
+  ghostPath(g, cx, 30 * s, 110 * s, 230 * s);
+  g.strokePath();
+  // Angry brows and eyes
+  g.fillStyle(ART.white, 1);
+  g.fillEllipse(cx - 40 * s, 112 * s, 44 * s, 38 * s);
+  g.fillEllipse(cx + 40 * s, 112 * s, 44 * s, 38 * s);
+  g.fillStyle(ART.ink, 1);
+  g.fillCircle(cx - 34 * s, 116 * s, 11 * s);
+  g.fillCircle(cx + 34 * s, 116 * s, 11 * s);
+  g.lineStyle(9 * s, ART.ink, 1);
+  g.lineBetween(cx - 70 * s, 82 * s, cx - 18 * s, 98 * s);
+  g.lineBetween(cx + 70 * s, 82 * s, cx + 18 * s, 98 * s);
+  // Grin with little fangs
+  g.fillStyle(ART.ink, 1);
+  g.fillRoundedRect(cx - 44 * s, 152 * s, 88 * s, 34 * s, 16 * s);
+  g.fillStyle(ART.white, 1);
+  g.fillTriangle(cx - 30 * s, 152 * s, cx - 18 * s, 152 * s, cx - 24 * s, 166 * s);
+  g.fillTriangle(cx + 18 * s, 152 * s, cx + 30 * s, 152 * s, cx + 24 * s, 166 * s);
+  g.fillStyle(ART.cheek, 0.6);
+  g.fillEllipse(cx - 78 * s, 146 * s, 26 * s, 14 * s);
+  g.fillEllipse(cx + 78 * s, 146 * s, 26 * s, 14 * s);
+}
+
 export function createTextures(scene: Phaser.Scene): void {
+  make(scene, TEX.lock, 48, 52, drawLock);
+  make(scene, TEX.boss, 260, 270, (g) => drawBoss(g, 1));
+  make(scene, TEX.bossFace, 104, 108, (g) => drawBoss(g, 0.4));
   make(scene, TEX.ghost, GHOST_TEX_W, GHOST_TEX_H, drawGhost);
   make(scene, TEX.ghostGlow, 180, 180, drawGhostGlow);
   make(scene, TEX.shuriken, 48, 48, drawShuriken);
