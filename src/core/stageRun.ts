@@ -104,7 +104,7 @@ const MAX_STEP_MS = 1000 / 120;
 export const RELAXED_SPEED = 0.6;
 
 export class StageRun {
-  readonly config: RunConfig;
+  config: RunConfig;
   private readonly rng: Rng;
 
   phase: Phase = 'waiting';
@@ -160,6 +160,11 @@ export class StageRun {
     if (g.state !== 'active') return false;
     if (g.x > FIELD.width - GHOST_RADIUS * 0.5) return false;
     return !(g.correct && g.x <= FIELD.escapeX);
+  }
+
+  /** Turn Relaxed mode on or off mid-run: speed changes from the next problem, star time at the end. */
+  setRelaxed(relaxed: boolean): void {
+    this.config.relaxed = relaxed;
   }
 
   /** Remaining boss health for goal-based runs (null for normal stages). */

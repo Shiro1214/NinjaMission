@@ -14,7 +14,7 @@ export function applySettings(s: Settings = progress().data.settings): void {
 export function updateSettings(patch: Partial<Settings>): Settings {
   progress().updateSettings(patch);
   applySettings();
-  if (patch.readAloud === false) stopSpeaking();
+  if (patch.readAloud === false || patch.muted === true) stopSpeaking();
   return progress().data.settings;
 }
 

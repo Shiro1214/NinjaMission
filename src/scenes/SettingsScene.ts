@@ -9,12 +9,22 @@ import { COLORS, CSS, GAME_HEIGHT, GAME_WIDTH } from '../ui/theme';
 
 /** Settings, shown as an overlay over the title screen or the pause menu. */
 export class SettingsScene extends Phaser.Scene {
+  /** The scene underneath (Title or Pause); paused while Settings is open so it gets no keys or taps. */
+  private opener = 'Title';
+  private closing = false;
+
   constructor() {
     super('Settings');
   }
 
+  init(data: { opener?: string }): void {
+    this.opener = data.opener ?? 'Title';
+    this.closing = false;
+  }
+
   create(): void {
     this.scene.bringToTop();
+    this.scene.pause(this.opener);
     const s = progress().data.settings;
     const cx = GAME_WIDTH / 2;
     this.add.rectangle(0, 0, GAME_WIDTH, GAME_HEIGHT, COLORS.nightDeep, 0.7).setOrigin(0).setInteractive();
@@ -44,9 +54,11 @@ export class SettingsScene extends Phaser.Scene {
     button(this, cx - 200, 600, STRINGS.resetProgress, () => {
       confirmDialog(this, STRINGS.resetConfirm, STRINGS.yesReset, STRINGS.cancel, () => {
         progress().reset();
-        this.close();
-        // Refresh whatever is underneath so stars and locks update.
-        if (this.scene.isActive('Title')) this.scene.get('Title').scene.restart();
+        // Any run in progress belongs to the old progress: end it and start fresh on the title screen.
+        this.closing = true;
+        for (const key of ['Pause', 'Game', 'Results']) this.scene.stop(key);
+        this.scene.stop(this.opener);
+        this.scene.start('Title');
       });
     }, { width: 320, height: 80, color: COLORS.red, textColor: CSS.white, fontSize: 30 });
     button(this, cx + 220, 600, STRINGS.done, () => this.close(), { width: 280, height: 84 });
@@ -54,6 +66,9 @@ export class SettingsScene extends Phaser.Scene {
   }
 
   private close(): void {
+    if (this.closing) return;
+    this.closing = true;
+    this.scene.resume(this.opener);
     this.scene.stop();
   }
 }

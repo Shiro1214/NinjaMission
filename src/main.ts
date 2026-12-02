@@ -37,6 +37,9 @@ const portraitPhone = window.matchMedia('(orientation: portrait) and (max-width:
 const syncOrientation = (): void => {
   const show = portraitPhone.matches;
   rotate?.classList.toggle('show', show);
+  // Hidden controls must not react to taps or keys while the prompt covers them.
+  game.input.enabled = !show;
+  if (game.input.keyboard) game.input.keyboard.enabled = !show;
   if (show) {
     game.pause();
   } else {

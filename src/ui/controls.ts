@@ -27,7 +27,8 @@ export function slider(scene: Phaser.Scene, x: number, y: number, width: number,
   const hit = scene.add.rectangle(0, 0, width + 60, 64, 0xffffff, 0.001);
   c.addAt(hit, 0);
   hit.setInteractive({ useHandCursor: true });
-  let dragging = false;
+  // The pointer that grabbed this slider; other fingers and releases elsewhere are ignored.
+  let owner: number | null = null;
   const setFromPointer = (p: Phaser.Input.Pointer): void => {
     const local = p.x - (c.x + (c.parentContainer?.x ?? 0));
     v = Phaser.Math.Clamp((local + width / 2) / width, 0, 1);
@@ -36,14 +37,21 @@ export function slider(scene: Phaser.Scene, x: number, y: number, width: number,
   };
   hit.on('pointerdown', (p: Phaser.Input.Pointer) => {
     audio.unlock();
-    dragging = true;
+    if (owner !== null) return;
+    owner = p.id;
     setFromPointer(p);
   });
-  scene.input.on('pointermove', (p: Phaser.Input.Pointer) => dragging && p.isDown && setFromPointer(p));
-  scene.input.on('pointerup', () => {
-    if (dragging) audio.play('click');
-    dragging = false;
+  scene.input.on('pointermove', (p: Phaser.Input.Pointer) => {
+    if (p.id === owner && p.isDown) setFromPointer(p);
   });
+  const end = (p: Phaser.Input.Pointer): void => {
+    if (p.id !== owner) return;
+    owner = null;
+    if (!p.wasCanceled) audio.play('click');
+  };
+  scene.input.on('pointerup', end);
+  scene.input.on('pointerupoutside', end);
+  scene.input.on('gameobjectup', (p: Phaser.Input.Pointer) => end(p));
   return c;
 }
 
@@ -67,7 +75,14 @@ export function toggle(scene: Phaser.Scene, x: number, y: number, value: boolean
   draw();
   c.add([g, text, knob]);
   c.setSize(140, 64).setInteractive({ useHandCursor: true });
-  c.on('pointerup', () => {
+  // Only a press that starts on the switch can flip it.
+  let owner: number | null = null;
+  c.on('pointerdown', (p: Phaser.Input.Pointer) => (owner = p.id));
+  c.on('pointerout', (p: Phaser.Input.Pointer) => p.id === owner && (owner = null));
+  c.on('pointerup', (p: Phaser.Input.Pointer) => {
+    if (p.id !== owner) return;
+    owner = null;
+    if (p.wasCanceled) return;
     audio.unlock();
     v = !v;
     draw();

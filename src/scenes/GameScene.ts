@@ -52,6 +52,8 @@ export class GameScene extends Phaser.Scene {
   private ghostSprites = new Map<number, GhostSprite>();
   private shurikenSprites = new Map<number, Phaser.GameObjects.Image>();
   private ended = false;
+  /** A Pause overlay has been requested and not yet closed. */
+  private pausing = false;
   private muteIcon!: Phaser.GameObjects.Image;
   private level = 0;
   // Tutorial
@@ -67,6 +69,7 @@ export class GameScene extends Phaser.Scene {
     this.practice = data.practice;
     this.stage = this.mode === 'stage' ? (findStage(data.stageId ?? '') ?? WORLDS[0]?.stages[0] ?? null) : null;
     this.ended = false;
+    this.pausing = false;
     this.boss = null;
     this.hand = null;
     this.caption = null;
@@ -145,8 +148,19 @@ export class GameScene extends Phaser.Scene {
     // Pause when the tab is hidden so kids don't come back to lost hearts.
     const onHidden = (): void => this.openPause();
     this.game.events.on(Phaser.Core.Events.HIDDEN, onHidden);
+    // Settings may have changed while paused: apply them as play resumes.
+    const onResume = (): void => {
+      this.pausing = false;
+      const s = progress().data.settings;
+      this.backdrop.speedScale = fxPrefs.reduceMotion ? 0.2 : 1;
+      this.run.setRelaxed(s.relaxed);
+      this.muteIcon.setTexture(s.muted ? TEX.iconMute : TEX.iconSound);
+    };
+    this.events.on(Phaser.Scenes.Events.RESUME, onResume);
+    // Scene event emitters outlive restarts, so remove what we added.
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       this.game.events.off(Phaser.Core.Events.HIDDEN, onHidden);
+      this.events.off(Phaser.Scenes.Events.RESUME, onResume);
       stopSpeaking();
     });
   }
@@ -166,7 +180,8 @@ export class GameScene extends Phaser.Scene {
   }
 
   private openPause(): void {
-    if (this.ended || !this.scene.isActive()) return;
+    if (this.ended || this.pausing || this.run.phase === 'done' || !this.scene.isActive()) return;
+    this.pausing = true;
     stopSpeaking();
     this.scene.launch('Pause', this.restartData);
     this.scene.pause();
@@ -265,9 +280,11 @@ export class GameScene extends Phaser.Scene {
     this.caption = label(this, GAME_WIDTH / 2, 616, '', { size: 36, weight: '700', wrapWidth: 900 }).setDepth(70);
   }
 
+  /** Show a caption; null clears it. */
   private tutorialCaption(text: string | null): void {
-    if (!this.caption || text === null) return;
-    this.caption.setText(text);
+    if (!this.caption) return;
+    this.caption.setText(text ?? '');
+    if (text === null) return;
     this.tweens.add({ targets: this.caption, scale: { from: 1.15, to: 1 }, duration: 260, ease: 'Back.Out' });
   }
 
