@@ -22,7 +22,7 @@ export class Hud {
   private targetScore = 0;
   private readonly totalProblems: number | null;
 
-  constructor(scene: Phaser.Scene, opts: { hearts: number | null; problems: number | null; ammo: number }) {
+  constructor(scene: Phaser.Scene, opts: { hearts: number | null; problems: number | null; ammo: number; shurikenTexture?: string }) {
     this.scene = scene;
     this.totalProblems = opts.problems;
     this.bannerBg = scene.add.graphics().setDepth(50);
@@ -61,7 +61,7 @@ export class Hud {
     this.streakBadge = scene.add.container(GAME_WIDTH - 160, 172, [badgeBg, this.streakText]).setDepth(50).setVisible(false);
 
     for (let i = 0; i < opts.ammo; i++) {
-      this.ammoIcons.push(scene.add.image(64 + i * 42, 462, TEX.shuriken).setScale(0.8).setDepth(50));
+      this.ammoIcons.push(scene.add.image(64 + i * 42, 462, opts.shurikenTexture ?? TEX.shuriken).setScale(0.8).setDepth(50));
     }
     this.setOutcomes([], 0);
   }

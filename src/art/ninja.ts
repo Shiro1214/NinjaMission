@@ -9,8 +9,24 @@ export class Ninja {
   private readonly body: Phaser.GameObjects.Image;
   private readonly arm: Phaser.GameObjects.Image;
   private readonly scarf: Phaser.GameObjects.Graphics;
+  private readonly band: Phaser.GameObjects.Graphics;
   private readonly scene: Phaser.Scene;
-  scarfColor: number = ART.scarf;
+  private scarfColor: number = ART.scarf;
+
+  /** Recolour the scarf and headband (cosmetics). */
+  setScarfColor(color: number): void {
+    this.scarfColor = color;
+    this.drawBand();
+  }
+
+  private drawBand(): void {
+    // Matches the head outline in the body texture: head centre is 124px above the feet.
+    this.band.clear();
+    this.band.fillStyle(this.scarfColor, 1);
+    this.band.fillRoundedRect(-46, -156, 92, 13, 5);
+    this.band.lineStyle(3, ART.ink, 1);
+    this.band.strokeRoundedRect(-46, -156, 92, 13, 5);
+  }
   private t = 0;
 
   constructor(scene: Phaser.Scene) {
@@ -21,8 +37,10 @@ export class Ninja {
     // Shoulder sits on the right side of the body.
     this.arm = scene.add.image(18, -78, TEX.ninjaArm).setOrigin(14 / 76, 0.5);
     this.arm.setRotation(0.9);
-    this.container = scene.add.container(x, y, [this.scarf, this.body, this.arm]);
+    this.band = scene.add.graphics();
+    this.container = scene.add.container(x, y, [this.scarf, this.body, this.band, this.arm]);
     this.container.setDepth(20);
+    this.drawBand();
   }
 
   update(dtMs: number): void {

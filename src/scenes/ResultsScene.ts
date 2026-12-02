@@ -118,11 +118,13 @@ export class ResultsScene extends Phaser.Scene {
         ? STRINGS.newWorld(WORLDS[outcome.unlockedWorld]?.name ?? '')
         : outcome?.unlockedStageId
           ? STRINGS.newStage
-          : won && outcome?.newBestScore
-            ? STRINGS.newBest
-            : won && !next
-              ? STRINGS.allDone
-              : null,
+          : this.payload.newLooks?.[0]
+            ? STRINGS.newLook(this.payload.newLooks[0])
+            : won && outcome?.newBestScore
+              ? STRINGS.newBest
+              : won && !next
+                ? STRINGS.allDone
+                : null,
     );
     const world = findStage(stageId)?.world ?? 0;
     this.buttons([

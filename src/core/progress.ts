@@ -1,4 +1,5 @@
 import { ALL_STAGES, WORLDS, findStage, previousStage } from './catalogue';
+import { isCosmeticUnlocked, SCARVES, SHURIKENS } from './cosmetics';
 import type { RunResult } from './stageRun';
 
 /** Minimal key/value storage so tests can swap localStorage for memory. */
@@ -213,6 +214,16 @@ export class Progress {
   recordEndless(score: number): boolean {
     if (score <= this.data.endlessBest) return false;
     this.data.endlessBest = score;
+    this.save();
+    return true;
+  }
+
+  /** Choose a scarf or shuriken; ignored if it's unknown or still locked. */
+  selectCosmetic(kind: 'scarf' | 'shuriken', id: string): boolean {
+    const list = kind === 'scarf' ? SCARVES : SHURIKENS;
+    const item = list.find((i) => i.id === id);
+    if (!item || !isCosmeticUnlocked(item, this.totalStars())) return false;
+    this.data.cosmetics = { ...this.data.cosmetics, [kind]: id };
     this.save();
     return true;
   }

@@ -10,6 +10,8 @@ class AudioEngine {
   private sfxGain: GainNode | null = null;
   private musicGain: GainNode | null = null;
   private noise: AudioBuffer | null = null;
+  /** Called once, right after the AudioContext is first created. */
+  onFirstUnlock: (() => void) | null = null;
   sfxVolume = 0.8;
   musicVolume = 0.5;
   muted = false;
@@ -26,6 +28,7 @@ class AudioEngine {
       this.sfxGain.connect(this.ctx.destination);
       this.musicGain.connect(this.ctx.destination);
       this.applyVolumes();
+      this.onFirstUnlock?.();
     }
     // 'suspended' before the first gesture; Safari also uses 'interrupted' after calls or Siri.
     if (this.ctx.state !== 'running') this.ctx.resume().catch(() => undefined);
