@@ -1,5 +1,7 @@
 import Phaser from 'phaser';
 import { createBackdrop, type Backdrop } from '../art/backgrounds';
+import { audio } from '../audio/sfx';
+import { Effects } from '../art/effects';
 import { GhostSprite } from '../art/ghostSprite';
 import { Ninja } from '../art/ninja';
 import { TEX } from '../art/textures';
@@ -23,6 +25,7 @@ export class GameScene extends Phaser.Scene {
   private hud!: Hud;
   private ninja!: Ninja;
   private backdrop!: Backdrop;
+  private fx!: Effects;
   private ghostSprites = new Map<number, GhostSprite>();
   private shurikenSprites = new Map<number, Phaser.GameObjects.Image>();
   private ended = false;
@@ -45,6 +48,7 @@ export class GameScene extends Phaser.Scene {
     const world = WORLDS[stage.world];
     this.backdrop = createBackdrop(this, world?.theme ?? 'dojo');
     this.ninja = new Ninja(this);
+    this.fx = new Effects(this);
     this.run = new StageRun({
       problems: stage.problems,
       hearts: 3,
@@ -55,8 +59,12 @@ export class GameScene extends Phaser.Scene {
     this.hud = new Hud(this, { hearts: this.run.hearts, problems: stage.problems, ammo: this.run.ammoCapacity });
 
     this.input.on('pointerdown', (p: Phaser.Input.Pointer) => {
+      audio.unlock();
       if (this.ended) return;
-      if (this.run.throwAt(p.x, p.y)) this.ninja.throwToward(p.x, p.y);
+      if (this.run.throwAt(p.x, p.y)) {
+        this.ninja.throwToward(p.x, p.y);
+        audio.play('throw');
+      }
     });
   }
 
@@ -78,24 +86,31 @@ export class GameScene extends Phaser.Scene {
         this.hud.setProblem(problemText(e.problem));
         this.hud.setOutcomes(this.run.outcomes, e.index);
         break;
+      case 'throw-blocked':
+        this.hud.flashAmmo();
+        break;
       case 'hit-correct':
-        this.ghostSprites.get(e.ghostId)?.hit(true);
-        this.ninja.cheer();
-        if (this.run.problem) this.hud.showAnswer(workedAnswerText(this.run.problem), 'good');
-        this.hud.setScore(this.run.score);
-        this.hud.setOutcomes(this.run.outcomes, -1);
+        this.onCorrect(e.ghostId, e.x, e.y, e.points, e.streak, e.multiplier);
         break;
       case 'hit-wrong':
         this.ghostSprites.get(e.ghostId)?.hit(false);
         this.ghostSprites.get(e.correctGhostId)?.highlight();
+        this.fx.poof(e.x, e.y);
+        this.fx.shake('medium');
+        audio.play('wrong');
         this.onMistake(e.hearts);
         break;
       case 'escaped':
         this.ghostSprites.get(e.ghostId)?.highlight();
+        audio.play('heart');
         this.onMistake(e.hearts);
         break;
       case 'stage-complete':
+        audio.play('clear');
+        this.endStage(e.result);
+        break;
       case 'stage-failed':
+        audio.play('fail');
         this.endStage(e.result);
         break;
       default:
@@ -103,7 +118,27 @@ export class GameScene extends Phaser.Scene {
     }
   }
 
+  private onCorrect(ghostId: number, x: number, y: number, points: number, streak: number, multiplier: number): void {
+    this.ghostSprites.get(ghostId)?.hit(true);
+    this.ninja.cheer();
+    this.fx.burst(x, y, multiplier > 1);
+    this.fx.shake('light');
+    this.fx.floatText(x, y - 40, `+${points}`);
+    audio.play('correct', { streak });
+    if (streak === 3 || streak === 6 || (streak > 6 && streak % 5 === 0)) {
+      this.time.delayedCall(180, () => {
+        this.fx.floatText(this.ninja.container.x + 120, this.ninja.container.y - 250, streak >= 6 ? `${streak} in a row! ×3` : `${streak} in a row! ×2`, { size: 40, color: '#ffffff', rise: 60, duration: 900 });
+        audio.play('streak');
+      });
+    }
+    if (this.run.problem) this.hud.showAnswer(workedAnswerText(this.run.problem), 'good');
+    this.hud.setScore(this.run.score);
+    this.hud.setStreak(streak, multiplier);
+    this.hud.setOutcomes(this.run.outcomes, -1);
+  }
+
   private onMistake(hearts: number | null): void {
+    this.hud.setStreak(0, 1);
     this.ninja.flinch();
     this.hud.setHearts(hearts);
     if (this.run.problem) this.hud.showAnswer(workedAnswerText(this.run.problem), 'review');

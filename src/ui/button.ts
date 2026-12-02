@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { audio } from '../audio/sfx';
 import { COLORS, CSS, FONT_FAMILY } from './theme';
 
 export interface ButtonOptions {
@@ -86,6 +87,7 @@ export function button(scene: Phaser.Scene, x: number, y: number, text: string, 
   };
   c.on('pointerdown', (p: Phaser.Input.Pointer, _x: number, _y: number, ev: Phaser.Types.Input.EventData) => {
     ev.stopPropagation();
+    audio.unlock();
     if (disabled || downPointer !== null) return;
     downPointer = p.id;
     draw(true);
@@ -100,7 +102,7 @@ export function button(scene: Phaser.Scene, x: number, y: number, text: string, 
     const cancelled = (p.event as { type?: string } | undefined)?.type === 'touchcancel' || (p.event as { type?: string } | undefined)?.type === 'pointercancel';
     release();
     if (disabled || cancelled) return;
-    scene.events.emit('ui-click');
+    audio.play('click');
     onClick();
   });
   c.setLabel = (s: string) => {
