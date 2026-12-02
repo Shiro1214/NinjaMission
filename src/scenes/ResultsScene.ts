@@ -9,6 +9,8 @@ import type { ResultsData } from './GameScene';
 /** Shown over the frozen stage: stars, accuracy, time and what to do next. */
 export class ResultsScene extends Phaser.Scene {
   private payload!: ResultsData;
+  /** Only the first navigation button press counts. */
+  private leaving = false;
 
   constructor() {
     super('Results');
@@ -16,6 +18,7 @@ export class ResultsScene extends Phaser.Scene {
 
   init(data: ResultsData): void {
     this.payload = data;
+    this.leaving = false;
   }
 
   create(): void {
@@ -69,11 +72,15 @@ export class ResultsScene extends Phaser.Scene {
   }
 
   private restart(stageId: string): void {
+    if (this.leaving) return;
+    this.leaving = true;
     this.scene.stop('Game');
     this.scene.start('Game', { stageId });
   }
 
   private home(): void {
+    if (this.leaving) return;
+    this.leaving = true;
     this.scene.stop('Game');
     this.scene.start('Title');
   }

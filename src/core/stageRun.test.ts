@@ -186,3 +186,35 @@ describe('StageRun', () => {
     expect(rMoved / nMoved).toBeCloseTo(0.6, 1);
   });
 });
+
+describe('StageRun review fixes', () => {
+  it('cannot hit a ghost whose number is still off screen', () => {
+    const run = makeRun();
+    runUntil(run, () => run.phase === 'active');
+    // Ghosts spawn past the right edge; a tap at the very edge must not hit them yet.
+    expect(run.ghosts.every((g) => g.x > FIELD.width - 30)).toBe(true);
+    run.throwAt(FIELD.width - 1, run.ghosts[0]?.y ?? 300);
+    run.update(400);
+    expect(run.outcomes).toEqual([]);
+  });
+
+  it('never scores a correct hit after the ghost has crossed the escape line', () => {
+    for (let seed = 1; seed <= 20; seed++) {
+      const run = makeRun({ seed, hearts: null, problems: null });
+      let thrown = false;
+      for (let t = 0; t < 40_000; t += 16) {
+        const c = run.correctGhost;
+        // Throw just before the correct ghost reaches the line, so hit and escape race.
+        if (!thrown && run.phase === 'active' && c && c.state === 'active' && c.x < FIELD.escapeX + 6) {
+          run.throwAt(c.x, c.y);
+          thrown = true;
+        }
+        run.update(16);
+        for (const e of run.drainEvents()) {
+          if (e.type === 'hit-correct') expect(e.x).toBeGreaterThan(FIELD.escapeX);
+          if (e.type === 'problem-start') thrown = false;
+        }
+      }
+    }
+  });
+});

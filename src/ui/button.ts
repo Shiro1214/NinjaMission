@@ -77,25 +77,29 @@ export function button(scene: Phaser.Scene, x: number, y: number, text: string, 
     t.y = -4 + dy;
     if (icon) icon.y = -4 + dy;
   };
-  let down = false;
-  c.on('pointerdown', (_p: Phaser.Input.Pointer, _x: number, _y: number, ev: Phaser.Types.Input.EventData) => {
+  // Track the pointer that pressed the button so a second finger can't release it.
+  let downPointer: number | null = null;
+  const release = (): void => {
+    downPointer = null;
+    draw(false);
+    offsetY(false);
+  };
+  c.on('pointerdown', (p: Phaser.Input.Pointer, _x: number, _y: number, ev: Phaser.Types.Input.EventData) => {
     ev.stopPropagation();
-    if (disabled) return;
-    down = true;
+    if (disabled || downPointer !== null) return;
+    downPointer = p.id;
     draw(true);
     offsetY(true);
   });
-  c.on('pointerout', () => {
-    down = false;
-    draw(false);
-    offsetY(false);
+  c.on('pointerout', (p: Phaser.Input.Pointer) => {
+    if (p.id === downPointer) release();
   });
-  c.on('pointerup', (_p: Phaser.Input.Pointer, _x: number, _y: number, ev: Phaser.Types.Input.EventData) => {
+  c.on('pointerup', (p: Phaser.Input.Pointer, _x: number, _y: number, ev: Phaser.Types.Input.EventData) => {
     ev.stopPropagation();
-    if (!down || disabled) return;
-    down = false;
-    draw(false);
-    offsetY(false);
+    if (p.id !== downPointer) return;
+    const cancelled = (p.event as { type?: string } | undefined)?.type === 'touchcancel' || (p.event as { type?: string } | undefined)?.type === 'pointercancel';
+    release();
+    if (disabled || cancelled) return;
     scene.events.emit('ui-click');
     onClick();
   });

@@ -152,6 +152,16 @@ export class StageRun {
     return out;
   }
 
+  /**
+   * A ghost can be hit (or aimed at) once its number is on screen, and the correct ghost
+   * stops being hittable the moment it crosses the escape line.
+   */
+  private targetable(g: GhostState): boolean {
+    if (g.state !== 'active') return false;
+    if (g.x > FIELD.width - GHOST_RADIUS * 0.5) return false;
+    return !(g.correct && g.x <= FIELD.escapeX);
+  }
+
   get correctGhost(): GhostState | undefined {
     return this.ghosts.find((g) => g.correct);
   }
@@ -188,7 +198,7 @@ export class StageRun {
     let targetId: number | null = null;
     let best = ASSIST_RADIUS;
     for (const g of this.ghosts) {
-      if (g.state !== 'active') continue;
+      if (!this.targetable(g)) continue;
       const d = Math.hypot(g.x - x, g.y - y);
       if (d < best) {
         best = d;
@@ -361,7 +371,7 @@ export class StageRun {
     const s = dt / 1000;
     for (const sh of this.shurikens) {
       if (sh.targetId !== null) {
-        const target = this.ghosts.find((g) => g.id === sh.targetId && g.state === 'active');
+        const target = this.ghosts.find((g) => g.id === sh.targetId && this.targetable(g));
         if (!target) {
           sh.targetId = null;
         } else {
@@ -384,7 +394,7 @@ export class StageRun {
   private checkHits(): void {
     for (const sh of this.shurikens) {
       for (const g of this.ghosts) {
-        if (g.state !== 'active') continue;
+        if (!this.targetable(g)) continue;
         if (Math.hypot(g.x - sh.x, g.y - sh.y) > GHOST_RADIUS * g.scale + SHURIKEN_RADIUS) continue;
         sh.x = Number.POSITIVE_INFINITY; // consumed
         if (g.correct) this.onCorrect(g);

@@ -60,7 +60,8 @@ export class GhostSprite {
     } else {
       this.mark.setTexture(TEX.cross).setVisible(true);
       this.body.setTint(0xb7b0cc);
-      this.scene.tweens.add({ targets: this.container, x: this.container.x + 8, duration: 50, yoyo: true, repeat: 3 });
+      // Shake the body (a child), not the container, which follows the simulation every frame.
+      this.scene.tweens.add({ targets: this.body, x: 8, duration: 50, yoyo: true, repeat: 3 });
       this.scene.tweens.add({ targets: this.container, alpha: 0, delay: 900, duration: 400 });
     }
   }

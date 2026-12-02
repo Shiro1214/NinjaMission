@@ -61,7 +61,8 @@ export class GameScene extends Phaser.Scene {
   }
 
   override update(_time: number, delta: number): void {
-    const dt = Math.min(delta, 100);
+    // The simulation sub-steps internally; only clamp huge gaps (e.g. after a tab switch).
+    const dt = Math.min(delta, 250);
     this.backdrop.update(dt);
     this.ninja.update(dt);
     this.run.update(dt);
