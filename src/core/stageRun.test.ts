@@ -178,6 +178,18 @@ describe('StageRun', () => {
     expect(run.result()).toMatchObject({ completed: true, correct: 2, mistakes: 1, problemsPlayed: 3 });
   });
 
+  it('applies Relaxed mode switched on mid-run from the next problem', () => {
+    const run = makeRun();
+    waitForProblem(run);
+    run.setRelaxed(true);
+    hit(run, 'correct');
+    finishProblem(run);
+    runUntil(run, () => run.phase === 'active');
+    const x0 = run.ghosts[0]?.x ?? 0;
+    run.update(1000);
+    expect(x0 - (run.ghosts[0]?.x ?? 0)).toBeLessThan(60 * 0.6 + 2);
+  });
+
   it('slows ghosts in Relaxed mode', () => {
     const normal = makeRun();
     const relaxed = makeRun({ relaxed: true });

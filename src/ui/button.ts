@@ -131,3 +131,30 @@ export function panel(scene: Phaser.Scene, x: number, y: number, w: number, h: n
   g.strokeRoundedRect(x - w / 2, y - h / 2, w, h, r);
   return g;
 }
+
+/** A round icon button (pause, mute, settings…) with a press bounce. */
+export function iconButton(scene: Phaser.Scene, x: number, y: number, texture: string, onClick: () => void, scale = 1): Phaser.GameObjects.Image {
+  const img = scene.add.image(x, y, texture).setScale(scale).setInteractive({ useHandCursor: true });
+  let downPointer: number | null = null;
+  img.on('pointerdown', (p: Phaser.Input.Pointer, _x: number, _y: number, ev: Phaser.Types.Input.EventData) => {
+    ev.stopPropagation();
+    audio.unlock();
+    downPointer = p.id;
+    img.setScale(scale * 0.9);
+  });
+  img.on('pointerout', (p: Phaser.Input.Pointer) => {
+    if (p.id !== downPointer) return;
+    downPointer = null;
+    img.setScale(scale);
+  });
+  img.on('pointerup', (p: Phaser.Input.Pointer, _x: number, _y: number, ev: Phaser.Types.Input.EventData) => {
+    if (p.id !== downPointer) return;
+    ev.stopPropagation();
+    downPointer = null;
+    img.setScale(scale);
+    if (p.wasCanceled) return;
+    audio.play('click');
+    onClick();
+  });
+  return img;
+}

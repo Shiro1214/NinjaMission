@@ -22,6 +22,12 @@ export const TEX = {
   lock: 'lock',
   boss: 'boss',
   bossFace: 'boss-face',
+  hand: 'hand',
+  iconPause: 'icon-pause',
+  iconSound: 'icon-sound',
+  iconMute: 'icon-mute',
+  iconGear: 'icon-gear',
+  iconHome: 'icon-home',
   cross: 'mark-cross',
 } as const;
 
@@ -307,7 +313,98 @@ function drawBoss(g: G, s: number): void {
   g.fillEllipse(cx + 78 * s, 146 * s, 26 * s, 14 * s);
 }
 
+/** A friendly pointing glove for the tutorial (fingertip at top-left). */
+function drawHand(g: G): void {
+  const ink = ART.ink;
+  g.fillStyle(ART.white, 1);
+  g.lineStyle(5, ink, 1);
+  // Index finger pointing up-left
+  g.fillRoundedRect(14, 6, 22, 52, 11);
+  g.strokeRoundedRect(14, 6, 22, 52, 11);
+  // Palm
+  g.fillRoundedRect(14, 40, 62, 50, 20);
+  g.strokeRoundedRect(14, 40, 62, 50, 20);
+  // Folded fingers
+  for (let i = 0; i < 3; i++) {
+    g.fillStyle(ART.white, 1);
+    g.fillRoundedRect(36 + i * 14, 34, 16, 26, 8);
+    g.strokeRoundedRect(36 + i * 14, 34, 16, 26, 8);
+  }
+  // Cuff
+  g.fillStyle(ART.scarf, 1);
+  g.fillRoundedRect(22, 84, 50, 16, 6);
+  g.strokeRoundedRect(22, 84, 50, 16, 6);
+}
+
+function iconBase(g: G): void {
+  g.fillStyle(ART.ink, 1);
+  g.fillCircle(32, 32, 31);
+  g.fillStyle(0xfff7e8, 1);
+  g.fillCircle(32, 32, 26);
+}
+
+function drawPause(g: G): void {
+  iconBase(g);
+  g.fillStyle(ART.ink, 1);
+  g.fillRoundedRect(20, 18, 9, 28, 3);
+  g.fillRoundedRect(35, 18, 9, 28, 3);
+}
+
+function speaker(g: G): void {
+  g.fillStyle(ART.ink, 1);
+  g.fillRect(14, 25, 10, 14);
+  g.fillTriangle(22, 25, 34, 14, 34, 50);
+  g.fillTriangle(22, 39, 34, 50, 34, 14);
+}
+
+function drawSound(g: G): void {
+  iconBase(g);
+  speaker(g);
+  g.lineStyle(4, ART.ink, 1);
+  g.beginPath();
+  g.arc(36, 32, 8, -0.9, 0.9, false);
+  g.strokePath();
+  g.beginPath();
+  g.arc(36, 32, 15, -0.9, 0.9, false);
+  g.strokePath();
+}
+
+function drawMute(g: G): void {
+  iconBase(g);
+  speaker(g);
+  g.lineStyle(5, 0xff5d5d, 1);
+  g.lineBetween(40, 24, 52, 40);
+  g.lineBetween(52, 24, 40, 40);
+}
+
+function drawGear(g: G): void {
+  iconBase(g);
+  g.fillStyle(ART.ink, 1);
+  for (let i = 0; i < 8; i++) {
+    const a = (i * Math.PI) / 4;
+    g.fillCircle(32 + Math.cos(a) * 14, 32 + Math.sin(a) * 14, 6);
+  }
+  g.fillCircle(32, 32, 14);
+  g.fillStyle(0xfff7e8, 1);
+  g.fillCircle(32, 32, 6);
+}
+
+function drawHome(g: G): void {
+  iconBase(g);
+  g.fillStyle(ART.ink, 1);
+  g.fillTriangle(14, 32, 32, 15, 50, 32);
+  g.fillRect(19, 31, 26, 18);
+  g.fillStyle(0xfff7e8, 1);
+  g.fillRect(28, 38, 8, 11);
+}
+
 export function createTextures(scene: Phaser.Scene): void {
+  make(scene, TEX.hand, 92, 104, drawHand);
+  make(scene, TEX.iconPause, 64, 64, drawPause);
+  make(scene, TEX.iconSound, 64, 64, drawSound);
+  make(scene, TEX.iconMute, 64, 64, drawMute);
+  make(scene, TEX.iconGear, 64, 64, drawGear);
+  make(scene, TEX.iconHome, 64, 64, drawHome);
   make(scene, TEX.lock, 48, 52, drawLock);
   make(scene, TEX.boss, 260, 270, (g) => drawBoss(g, 1));
   make(scene, TEX.bossFace, 104, 108, (g) => drawBoss(g, 0.4));
