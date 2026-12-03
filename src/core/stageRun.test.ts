@@ -163,13 +163,19 @@ describe('StageRun', () => {
 
   it('ends a goal-based (boss) run once enough correct answers are reached', () => {
     const run = makeRun({ problems: null, goalCorrect: 2 });
+    expect(run.bossHealth).toBe(2);
+    waitForProblem(run);
+    hit(run, 'wrong');
+    expect(run.bossHealth).toBe(2);
+    finishProblem(run);
     for (let i = 0; i < 2; i++) {
       waitForProblem(run);
       hit(run, 'correct');
       finishProblem(run);
     }
     expect(run.phase).toBe('done');
-    expect(run.result().completed).toBe(true);
+    expect(run.bossHealth).toBe(0);
+    expect(run.result()).toMatchObject({ completed: true, correct: 2, mistakes: 1, problemsPlayed: 3 });
   });
 
   it('slows ghosts in Relaxed mode', () => {
@@ -188,6 +194,21 @@ describe('StageRun', () => {
 });
 
 describe('StageRun review fixes', () => {
+  it('a throw aimed at one ghost passes through the others on the way', () => {
+    // Five ghosts make paths cross; every aimed throw must land on the ghost that was tapped.
+    const five: LevelParams = { ...ADDITION, options: 5, movements: ['drifter'] };
+    for (let seed = 1; seed <= 15; seed++) {
+      const run = makeRun({ seed, level: () => five, hearts: null, problems: null });
+      waitForProblem(run);
+      const target = run.ghosts[run.ghosts.length - 1];
+      if (!target) throw new Error('no ghost');
+      run.throwAt(target.x, target.y);
+      const events = runUntil(run, (ev) => ev.some((e) => e.type === 'hit-correct' || e.type === 'hit-wrong'), 3000);
+      const hitEvent = events.find((e) => e.type === 'hit-correct' || e.type === 'hit-wrong');
+      expect(hitEvent && 'ghostId' in hitEvent && hitEvent.ghostId).toBe(target.id);
+    }
+  });
+
   it('cannot hit a ghost whose number is still off screen', () => {
     const run = makeRun();
     runUntil(run, () => run.phase === 'active');
@@ -196,6 +217,25 @@ describe('StageRun review fixes', () => {
     run.throwAt(FIELD.width - 1, run.ghosts[0]?.y ?? 300);
     run.update(400);
     expect(run.outcomes).toEqual([]);
+  });
+
+  it('an aimed shuriken never hits a different ghost, even after its target escapes', () => {
+    for (let seed = 1; seed <= 20; seed++) {
+      const run = makeRun({ seed, hearts: null, problems: null, level: () => ({ ...ADDITION, options: 5 }) });
+      let aimedAt: number | null = null;
+      for (let t = 0; t < 40_000; t += 16) {
+        const c = run.correctGhost;
+        if (aimedAt === null && run.phase === 'active' && c && c.state === 'active' && c.x < FIELD.escapeX + 8) {
+          run.throwAt(c.x, c.y);
+          aimedAt = c.id;
+        }
+        run.update(16);
+        for (const e of run.drainEvents()) {
+          if ((e.type === 'hit-correct' || e.type === 'hit-wrong') && aimedAt !== null) expect(e.ghostId).toBe(aimedAt);
+          if (e.type === 'problem-start') aimedAt = null;
+        }
+      }
+    }
   });
 
   it('never scores a correct hit after the ghost has crossed the escape line', () => {

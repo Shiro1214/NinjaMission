@@ -5,10 +5,12 @@ import { Effects } from '../art/effects';
 import { GhostSprite } from '../art/ghostSprite';
 import { Ninja } from '../art/ninja';
 import { TEX } from '../art/textures';
-import { findStage, levelFor, WORLDS, type StageDef } from '../core/catalogue';
+import { BOSS_HEALTH, findStage, levelFor, WORLDS, type StageDef } from '../core/catalogue';
+import { progress, type RecordOutcome } from '../core/progress';
 import { problemText, workedAnswerText } from '../core/math';
 import { StageRun, type RunEvent, type RunResult } from '../core/stageRun';
 import { Hud } from '../ui/hud';
+import { BossView } from '../art/boss';
 
 export interface GameSceneData {
   stageId: string;
@@ -17,6 +19,7 @@ export interface GameSceneData {
 export interface ResultsData {
   stageId: string;
   result: RunResult;
+  outcome?: RecordOutcome;
 }
 
 export class GameScene extends Phaser.Scene {
@@ -29,6 +32,7 @@ export class GameScene extends Phaser.Scene {
   private ghostSprites = new Map<number, GhostSprite>();
   private shurikenSprites = new Map<number, Phaser.GameObjects.Image>();
   private ended = false;
+  private boss: BossView | null = null;
 
   constructor() {
     super('Game');
@@ -39,6 +43,7 @@ export class GameScene extends Phaser.Scene {
     if (!stage) throw new Error('No stages defined');
     this.stage = stage;
     this.ended = false;
+    this.boss = null;
     this.ghostSprites = new Map();
     this.shurikenSprites = new Map();
   }
@@ -49,14 +54,17 @@ export class GameScene extends Phaser.Scene {
     this.backdrop = createBackdrop(this, world?.theme ?? 'dojo');
     this.ninja = new Ninja(this);
     this.fx = new Effects(this);
+    const settings = progress().data.settings;
     this.run = new StageRun({
-      problems: stage.problems,
+      problems: stage.boss ? null : stage.problems,
+      goalCorrect: stage.boss ? BOSS_HEALTH : null,
       hearts: 3,
       targetMs: stage.targetMs,
-      relaxed: false,
+      relaxed: settings.relaxed,
       level: () => levelFor(stage),
     });
-    this.hud = new Hud(this, { hearts: this.run.hearts, problems: stage.problems, ammo: this.run.ammoCapacity });
+    this.hud = new Hud(this, { hearts: this.run.hearts, problems: stage.boss ? null : stage.problems, ammo: this.run.ammoCapacity });
+    if (stage.boss) this.boss = new BossView(this, BOSS_HEALTH);
 
     this.input.on('pointerdown', (p: Phaser.Input.Pointer) => {
       audio.unlock();
@@ -73,6 +81,7 @@ export class GameScene extends Phaser.Scene {
     const dt = Math.min(delta, 250);
     this.backdrop.update(dt);
     this.ninja.update(dt);
+    this.boss?.update(dt);
     this.run.update(dt);
     for (const e of this.run.drainEvents()) this.handle(e);
     this.syncSprites(dt);
@@ -134,6 +143,7 @@ export class GameScene extends Phaser.Scene {
     if (this.run.problem) this.hud.showAnswer(workedAnswerText(this.run.problem), 'good');
     this.hud.setScore(this.run.score);
     this.hud.setStreak(streak, multiplier);
+    if (this.boss) this.boss.damage(this.run.bossHealth ?? 0, x, y);
     this.hud.setOutcomes(this.run.outcomes, -1);
   }
 
@@ -185,8 +195,10 @@ export class GameScene extends Phaser.Scene {
   private endStage(result: RunResult): void {
     if (this.ended) return;
     this.ended = true;
-    this.time.delayedCall(700, () => {
-      const data: ResultsData = { stageId: this.stage.id, result };
+    const outcome = progress().recordResult(this.stage.id, result);
+    if (this.boss && result.completed) this.boss.defeat(this.fx);
+    this.time.delayedCall(this.boss && result.completed ? 1500 : 700, () => {
+      const data: ResultsData = { stageId: this.stage.id, result, outcome };
       this.scene.launch('Results', data);
       this.scene.pause();
     });

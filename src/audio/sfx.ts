@@ -27,7 +27,8 @@ class AudioEngine {
       this.musicGain.connect(this.ctx.destination);
       this.applyVolumes();
     }
-    if (this.ctx.state === 'suspended') void this.ctx.resume();
+    // 'suspended' before the first gesture; Safari also uses 'interrupted' after calls or Siri.
+    if (this.ctx.state !== 'running') this.ctx.resume().catch(() => undefined);
   }
 
   get context(): AudioContext | null {
@@ -141,3 +142,11 @@ class AudioEngine {
 }
 
 export const audio = new AudioEngine();
+
+// Browsers only allow audio after a completed gesture (touch *release* on iOS), so retry
+// unlocking on every release and key press. It's a no-op once the context is running.
+if (typeof window !== 'undefined') {
+  for (const type of ['pointerup', 'touchend', 'keydown'] as const) {
+    window.addEventListener(type, () => audio.unlock(), { passive: true });
+  }
+}

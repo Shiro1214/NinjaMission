@@ -19,6 +19,18 @@ export const STRINGS = {
   score: 'Score',
   bestStreak: 'Best streak',
   question: '?',
+  back: 'Back',
+  go: 'Go!',
+  stage: (n: number) => `Stage ${n}`,
+  bossStage: 'Boss stage',
+  bossIntro: 'Beat the boss spirit!',
+  bossLabel: 'Boss',
+  ghostsCount: (n: number) => `${n} ghosts`,
+  worldLocked: (prev: string) => `Beat the boss of ${prev} to open this world!`,
+  newBest: 'New best!',
+  newStage: 'Next stage unlocked!',
+  newWorld: (name: string) => `${name} unlocked!`,
+  allDone: 'You finished every stage!',
 } as const;
 
 export function formatTime(ms: number): string {
