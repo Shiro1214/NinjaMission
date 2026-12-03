@@ -3,6 +3,8 @@ import { createBackdrop, type Backdrop } from '../art/backgrounds';
 import { fxPrefs } from '../art/effects';
 import { Ninja } from '../art/ninja';
 import { TEX } from '../art/textures';
+import { music } from '../audio/music';
+import { resolveScarf } from '../core/cosmetics';
 import { progress } from '../core/progress';
 import { STRINGS, formatNumber } from '../strings';
 import { button, iconButton } from '../ui/button';
@@ -26,6 +28,8 @@ export class TitleScene extends Phaser.Scene {
     this.backdrop = createBackdrop(this, 'dojo');
     this.backdrop.speedScale = fxPrefs.reduceMotion ? 0.2 : 1;
     this.ninja = new Ninja(this);
+    this.ninja.setScarfColor(resolveScarf(p.data.cosmetics.scarf, p.totalStars()).color);
+    music.setWorld(0);
     this.ghosts = [0, 1, 2].map((i) => this.add.image(1010 + i * 90, 300 + i * 120, TEX.ghost).setScale(0.6 - i * 0.05).setAlpha(0.9));
 
     const title = label(this, GAME_WIDTH / 2, 140, STRINGS.gameTitle, { size: 124, weight: '700', color: CSS.gold, strokeThickness: 16 });
@@ -50,9 +54,7 @@ export class TitleScene extends Phaser.Scene {
       wrapWidth: 240,
     });
     button(this, GAME_WIDTH / 2, 500, STRINGS.practice, go('PracticeSetup'), { width: 220, height: 80, color: COLORS.green, fontSize: 32 });
-    // The Dojo (cosmetics) arrives with the art pass.
-    button(this, GAME_WIDTH / 2 + 250, 500, STRINGS.dojo, go('Dojo'), { width: 220, height: 80, color: COLORS.violet, fontSize: 32, disabled: true });
-    label(this, GAME_WIDTH / 2 + 250, 570, STRINGS.soon, { size: 26 });
+    button(this, GAME_WIDTH / 2 + 250, 500, STRINGS.dojo, go('Dojo'), { width: 220, height: 80, color: COLORS.violet, fontSize: 32 });
 
     iconButton(this, GAME_WIDTH - 56, 56, TEX.iconGear, () => !this.leaving && this.scene.launch('Settings', { opener: 'Title' }), 1.1);
     this.add.image(64, 56, TEX.star).setScale(0.42);

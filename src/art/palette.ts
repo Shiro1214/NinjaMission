@@ -17,3 +17,12 @@ export const ART = {
   starEmpty: 0x4a4466,
   white: 0xffffff,
 } as const;
+
+/** A gentle per-world tint so ghosts belong to their world without hurting number contrast. */
+export const GHOST_TINT: Record<string, number> = {
+  dojo: 0xffffff,
+  forest: 0xe9ffe9,
+  mountain: 0xe6f1ff,
+  temple: 0xfff1d9,
+  shrine: 0xe3fbff,
+};

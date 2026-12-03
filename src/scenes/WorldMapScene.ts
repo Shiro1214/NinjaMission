@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { createBackdrop, type Backdrop } from '../art/backgrounds';
 import { TEX } from '../art/textures';
+import { music } from '../audio/music';
 import { WORLDS, type StageDef } from '../core/catalogue';
 import { progress } from '../core/progress';
 import { STRINGS } from '../strings';
@@ -63,6 +64,7 @@ export class WorldMapScene extends Phaser.Scene {
     if (!world) return;
     const p = progress();
     this.backdrop = createBackdrop(this, world.theme);
+    music.setWorld(this.world);
     this.add.rectangle(0, 0, GAME_WIDTH, GAME_HEIGHT, COLORS.nightDeep, 0.25).setOrigin(0).setDepth(-1);
     this.page = this.add.container(0, 0);
 

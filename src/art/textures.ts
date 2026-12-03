@@ -109,14 +109,14 @@ function starPoints(cx: number, cy: number, outer: number, inner: number, points
   return pts;
 }
 
-function drawShuriken(g: G): void {
+function drawShuriken(g: G, fill: number = ART.steel, shade: number = ART.steelShade, points = 4, inner = 7): void {
   const c = 24;
-  const pts = starPoints(c, c, 21, 7, 4, 0);
-  g.fillStyle(ART.steel, 1);
+  const pts = starPoints(c, c, 21, inner, points, 0);
+  g.fillStyle(fill, 1);
   g.fillPoints(pts, true);
   // Facets: shade alternate halves of each blade
-  g.fillStyle(ART.steelShade, 0.8);
-  for (let i = 0; i < 4; i++) {
+  g.fillStyle(shade, 0.8);
+  for (let i = 0; i < points; i++) {
     const tip = pts[i * 2] as Phaser.Math.Vector2;
     const side = pts[i * 2 + 1] as Phaser.Math.Vector2;
     g.fillTriangle(c, c, tip.x, tip.y, side.x, side.y);
@@ -192,9 +192,7 @@ function drawNinjaBody(g: G): void {
   g.lineStyle(4, ART.ink, 1);
   g.lineBetween(cx - 18, 54, cx - 2, 58);
   g.lineBetween(cx + 30, 54, cx + 14, 58);
-  // Headband
-  g.fillStyle(ART.scarf, 1);
-  g.fillRect(cx - 45, 36, 90, 10);
+  // (The headband is drawn by the Ninja view so it can match the chosen scarf colour.)
   // Outlines
   g.lineStyle(5, ART.ink, 1);
   g.strokeCircle(cx, 66, 46);
@@ -410,7 +408,10 @@ export function createTextures(scene: Phaser.Scene): void {
   make(scene, TEX.bossFace, 104, 108, (g) => drawBoss(g, 0.4));
   make(scene, TEX.ghost, GHOST_TEX_W, GHOST_TEX_H, drawGhost);
   make(scene, TEX.ghostGlow, 180, 180, drawGhostGlow);
-  make(scene, TEX.shuriken, 48, 48, drawShuriken);
+  make(scene, TEX.shuriken, 48, 48, (g) => drawShuriken(g));
+  make(scene, 'shuriken-gold', 48, 48, (g) => drawShuriken(g, 0xffd95a, 0xd99a1e));
+  make(scene, 'shuriken-star', 48, 48, (g) => drawShuriken(g, 0xffe9f4, 0xff8fc8, 5, 9));
+  make(scene, 'shuriken-crystal', 48, 48, (g) => drawShuriken(g, 0xc9f3ff, 0x5ac8ff, 6, 10));
   make(scene, TEX.heart, 52, 50, (g) => drawHeart(g, ART.heart, true));
   make(scene, TEX.heartEmpty, 52, 50, (g) => drawHeart(g, ART.heartEmpty, false));
   make(scene, TEX.star, 100, 100, (g) => drawStar(g, ART.star, true));

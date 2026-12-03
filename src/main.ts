@@ -3,6 +3,7 @@ import '@fontsource/fredoka/600.css';
 import '@fontsource/fredoka/700.css';
 import Phaser from 'phaser';
 import { BootScene } from './scenes/BootScene';
+import { DojoScene } from './scenes/DojoScene';
 import { GameScene } from './scenes/GameScene';
 import { PauseScene } from './scenes/PauseScene';
 import { PracticeSetupScene } from './scenes/PracticeSetupScene';
@@ -11,6 +12,8 @@ import { ResultsScene } from './scenes/ResultsScene';
 import { StageIntroScene } from './scenes/StageIntroScene';
 import { TitleScene } from './scenes/TitleScene';
 import { WorldMapScene } from './scenes/WorldMapScene';
+import { audio } from './audio/sfx';
+import { music } from './audio/music';
 import { STRINGS } from './strings';
 import { COLORS, GAME_HEIGHT, GAME_WIDTH } from './ui/theme';
 
@@ -26,8 +29,11 @@ const game = new Phaser.Game({
   },
   input: { activePointers: 3 },
   render: { antialias: true, roundPixels: false },
-  scene: [BootScene, TitleScene, WorldMapScene, StageIntroScene, GameScene, ResultsScene, PauseScene, SettingsScene, PracticeSetupScene],
+  scene: [BootScene, TitleScene, WorldMapScene, StageIntroScene, GameScene, ResultsScene, PauseScene, SettingsScene, PracticeSetupScene, DojoScene],
 });
+
+// Background music starts with the first tap (browsers block audio before that).
+audio.onFirstUnlock = () => music.start();
 
 // Phones held upright get a "turn sideways" screen, and the game pauses behind it.
 const rotate = document.getElementById('rotate');
@@ -42,13 +48,22 @@ const syncOrientation = (): void => {
   if (game.input.keyboard) game.input.keyboard.enabled = !show;
   if (show) {
     game.pause();
+    music.stop();
   } else {
     game.resume();
+    if (audio.context) music.start();
     // The scale manager doesn't track resizes while paused, so re-fit once the game is back.
     requestAnimationFrame(() => game.scale.refresh());
   }
 };
 portraitPhone.addEventListener('change', syncOrientation);
+
+// No music from a hidden tab.
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) music.stop();
+  else if (audio.context && !portraitPhone.matches) music.start();
+});
+
 syncOrientation();
 
 // Handy for debugging and for the browser smoke test.

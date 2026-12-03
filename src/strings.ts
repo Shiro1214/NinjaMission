@@ -74,6 +74,10 @@ export const STRINGS = {
   pickTables: 'Times tables',
   start: 'Start',
   mix: 'Mix',
+  scarves: 'Scarf',
+  shurikens: 'Shuriken',
+  dojoHint: 'Earn stars to unlock more looks!',
+  newLook: (name: string) => `New look unlocked: ${name}!`,
 } as const;
 
 export function formatTime(ms: number): string {

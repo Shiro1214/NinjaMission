@@ -10,6 +10,8 @@ class AudioEngine {
   private sfxGain: GainNode | null = null;
   private musicGain: GainNode | null = null;
   private noise: AudioBuffer | null = null;
+  /** Called once, right after the AudioContext is first created. */
+  onFirstUnlock: (() => void) | null = null;
   sfxVolume = 0.8;
   musicVolume = 0.5;
   muted = false;
@@ -25,7 +27,9 @@ class AudioEngine {
       this.musicGain = this.ctx.createGain();
       this.sfxGain.connect(this.ctx.destination);
       this.musicGain.connect(this.ctx.destination);
-      this.applyVolumes();
+      // Start at the saved levels (no ramp), so a muted player never hears a blip.
+      this.applyVolumes(true);
+      this.onFirstUnlock?.();
     }
     // 'suspended' before the first gesture; Safari also uses 'interrupted' after calls or Siri.
     if (this.ctx.state !== 'running') this.ctx.resume().catch(() => undefined);
@@ -39,11 +43,23 @@ class AudioEngine {
     return this.musicGain;
   }
 
-  applyVolumes(): void {
+  applyVolumes(immediate = false): void {
     if (!this.ctx || !this.sfxGain || !this.musicGain) return;
+    const sfx = this.muted ? 0 : this.sfxVolume * 0.7;
+    const mus = this.muted ? 0 : this.musicVolume * 0.35;
+    if (immediate) {
+      this.sfxGain.gain.value = sfx;
+      this.musicGain.gain.value = mus;
+      return;
+    }
     const t = this.ctx.currentTime;
-    this.sfxGain.gain.setTargetAtTime(this.muted ? 0 : this.sfxVolume * 0.7, t, 0.02);
-    this.musicGain.gain.setTargetAtTime(this.muted ? 0 : this.musicVolume * 0.35, t, 0.05);
+    this.sfxGain.gain.setTargetAtTime(sfx, t, 0.02);
+    this.musicGain.gain.setTargetAtTime(mus, t, 0.05);
+  }
+
+  /** Whether music would be audible at all (lets the music scheduler idle). */
+  get musicAudible(): boolean {
+    return !this.muted && this.musicVolume > 0 && this.ctx?.state === 'running';
   }
 
   setMuted(m: boolean): void {

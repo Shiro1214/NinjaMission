@@ -4,10 +4,13 @@ import { BossView } from '../art/boss';
 import { Effects, fxPrefs } from '../art/effects';
 import { GhostSprite } from '../art/ghostSprite';
 import { Ninja } from '../art/ninja';
+import { GHOST_TINT } from '../art/palette';
 import { TEX } from '../art/textures';
+import { music } from '../audio/music';
 import { audio } from '../audio/sfx';
 import { BOSS_HEALTH, findStage, levelFor, WORLDS, type StageDef } from '../core/catalogue';
 import { problemText, workedAnswerText } from '../core/math';
+import { newlyUnlocked, resolveScarf, resolveShuriken } from '../core/cosmetics';
 import { endlessLevel, endlessParams, practiceParams, type PracticeChoice } from '../core/modes';
 import { progress, type RecordOutcome } from '../core/progress';
 import { StageRun, type RunEvent, type RunResult } from '../core/stageRun';
@@ -34,6 +37,8 @@ export interface ResultsData {
   outcome?: RecordOutcome;
   newBest?: boolean;
   level?: number;
+  /** Names of cosmetics unlocked by this result. */
+  newLooks?: string[];
 }
 
 /** Tutorial ghosts move this much slower than the stage's normal speed. */
@@ -56,6 +61,10 @@ export class GameScene extends Phaser.Scene {
   private pausing = false;
   private muteIcon!: Phaser.GameObjects.Image;
   private level = 0;
+  /** Save generation when this run started (see Progress.reset). */
+  private generation = 0;
+  private ghostTint = 0xffffff;
+  private shurikenTexture: string = TEX.shuriken;
   // Tutorial
   private hand: Phaser.GameObjects.Image | null = null;
   private caption: Phaser.GameObjects.Text | null = null;
@@ -85,11 +94,17 @@ export class GameScene extends Phaser.Scene {
 
   create(): void {
     const settings = progress().data.settings;
+    this.generation = progress().data.generation;
     const stage = this.stage;
     const theme = stage ? (WORLDS[stage.world]?.theme ?? 'dojo') : (WORLDS[progress().furthestWorld()]?.theme ?? 'dojo');
     this.backdrop = createBackdrop(this, theme);
+    this.ghostTint = GHOST_TINT[theme] ?? 0xffffff;
+    music.setWorld(stage ? stage.world : progress().furthestWorld());
     this.backdrop.speedScale = fxPrefs.reduceMotion ? 0.2 : 1;
+    const looks = progress();
     this.ninja = new Ninja(this);
+    this.ninja.setScarfColor(resolveScarf(looks.data.cosmetics.scarf, looks.totalStars()).color);
+    this.shurikenTexture = resolveShuriken(looks.data.cosmetics.shuriken, looks.totalStars()).texture;
     this.fx = new Effects(this);
 
     const tutorial = !!stage?.tutorial;
@@ -123,6 +138,7 @@ export class GameScene extends Phaser.Scene {
       hearts: this.run.hearts,
       problems: this.mode === 'stage' && stage && !stage.boss ? stage.problems : null,
       ammo: this.run.ammoCapacity,
+      shurikenTexture: this.shurikenTexture,
     });
     if (stage?.boss) this.boss = new BossView(this, BOSS_HEALTH);
     if (this.mode === 'endless') this.hud.setLevel(0);
@@ -308,7 +324,7 @@ export class GameScene extends Phaser.Scene {
       liveGhosts.add(g.id);
       let s = this.ghostSprites.get(g.id);
       if (!s) {
-        s = new GhostSprite(this, g);
+        s = new GhostSprite(this, g, this.ghostTint);
         this.ghostSprites.set(g.id, s);
       }
       s.sync(g, dt);
@@ -325,7 +341,7 @@ export class GameScene extends Phaser.Scene {
       liveShurikens.add(sh.id);
       let img = this.shurikenSprites.get(sh.id);
       if (!img) {
-        img = this.add.image(sh.x, sh.y, TEX.shuriken).setDepth(30);
+        img = this.add.image(sh.x, sh.y, this.shurikenTexture).setDepth(30);
         this.shurikenSprites.set(sh.id, img);
       }
       img.setPosition(sh.x, sh.y);
@@ -345,9 +361,13 @@ export class GameScene extends Phaser.Scene {
     stopSpeaking();
     this.hand?.setVisible(false);
     const data: ResultsData = { mode: this.mode, stageId: this.stage?.id, practice: this.practice, result };
-    if (this.mode === 'stage' && this.stage) data.outcome = progress().recordResult(this.stage.id, result);
+    if (this.mode === 'stage' && this.stage) {
+      const before = progress().totalStars();
+      data.outcome = progress().recordResult(this.stage.id, result, this.generation);
+      data.newLooks = newlyUnlocked(before, progress().totalStars()).map((i) => i.name);
+    }
     if (this.mode === 'endless') {
-      data.newBest = progress().recordEndless(result.score);
+      data.newBest = progress().recordEndless(result.score, this.generation);
       data.level = endlessLevel(result.correct) + 1;
     }
     const bossDown = !!this.boss && result.completed;

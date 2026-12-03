@@ -145,6 +145,26 @@ describe('Progress', () => {
     expect(new Progress(readOnly).starsFor('w1-s1')).toBe(2);
   });
 
+  it('does not let a stale second tab overwrite newer progress', () => {
+    const store = new MemoryStore();
+    const tabA = new Progress(store);
+    const tabB = new Progress(store);
+    tabA.recordResult('w1-s1', win(3));
+    tabB.updateSettings({ sfxVolume: 0.2 });
+    const fresh = new Progress(store);
+    expect(fresh.starsFor('w1-s1')).toBe(3);
+    expect(fresh.data.settings.sfxVolume).toBe(0.2);
+  });
+
+  it('ignores results from runs that started before a reset', () => {
+    const p = new Progress(new MemoryStore());
+    const startedAt = p.data.generation;
+    p.reset();
+    expect(p.recordResult('w1-s1', win(3), startedAt).newBestStars).toBe(false);
+    expect(p.recordEndless(9000, startedAt)).toBe(false);
+    expect(p.recordResult('w1-s1', win(3), p.data.generation).newBestStars).toBe(true);
+  });
+
   it('reset wipes progress but keeps settings', () => {
     const p = new Progress(new MemoryStore());
     p.recordResult('w1-s1', win(3));
