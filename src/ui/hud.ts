@@ -16,6 +16,8 @@ export class Hud {
   private readonly hearts: Phaser.GameObjects.Image[] = [];
   private readonly scoreText: Phaser.GameObjects.Text;
   private readonly ammoIcons: Phaser.GameObjects.Image[] = [];
+  private readonly streakBadge: Phaser.GameObjects.Container;
+  private readonly streakText: Phaser.GameObjects.Text;
   private shownScore = 0;
   private targetScore = 0;
   private readonly totalProblems: number | null;
@@ -46,6 +48,17 @@ export class Hud {
       })
       .setOrigin(1, 0.5)
       .setDepth(50);
+
+    // Streak multiplier badge under the score.
+    const badgeBg = scene.add.graphics();
+    badgeBg.fillStyle(COLORS.ink, 1);
+    badgeBg.fillRoundedRect(-124, -24, 248, 48, 24);
+    badgeBg.fillStyle(COLORS.gold, 1);
+    badgeBg.fillRoundedRect(-120, -20, 240, 40, 20);
+    this.streakText = scene.add
+      .text(0, -1, '', { fontFamily: FONT_FAMILY, fontSize: '26px', fontStyle: '700', color: CSS.ink })
+      .setOrigin(0.5);
+    this.streakBadge = scene.add.container(GAME_WIDTH - 160, 112, [badgeBg, this.streakText]).setDepth(50).setVisible(false);
 
     for (let i = 0; i < opts.ammo; i++) {
       this.ammoIcons.push(scene.add.image(64 + i * 42, 462, TEX.shuriken).setScale(0.8).setDepth(50));
@@ -124,6 +137,28 @@ export class Hud {
       else if (i === ammo) icon.setAlpha(0.15 + refill * 0.45).setScale(0.55 + refill * 0.2);
       else icon.setAlpha(0.15).setScale(0.55);
     });
+  }
+
+  /** Show the current streak multiplier (hidden at ×1). */
+  setStreak(streak: number, multiplier: number): void {
+    if (multiplier <= 1) {
+      if (this.streakBadge.visible) {
+        this.scene.tweens.add({ targets: this.streakBadge, scale: 0, duration: 200, onComplete: () => this.streakBadge.setVisible(false).setScale(1) });
+      }
+      return;
+    }
+    const text = `×${multiplier}  ·  ${streak} in a row`;
+    const changed = this.streakText.text !== text;
+    this.streakText.setText(text);
+    if (!this.streakBadge.visible) this.streakBadge.setVisible(true).setScale(0);
+    if (changed) this.scene.tweens.add({ targets: this.streakBadge, scale: { from: 1.3, to: 1 }, duration: 260, ease: 'Back.Out' });
+  }
+
+  /** Wobble the ammo icons when the child taps with no shurikens ready. */
+  flashAmmo(): void {
+    for (const icon of this.ammoIcons) {
+      this.scene.tweens.add({ targets: icon, x: icon.x + 5, duration: 45, yoyo: true, repeat: 2 });
+    }
   }
 
   update(dtMs: number): void {

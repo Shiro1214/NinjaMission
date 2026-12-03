@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { audio } from '../audio/sfx';
 import { TEX } from '../art/textures';
 import { STRINGS, formatNumber, formatTime } from '../strings';
 import { button, panel } from '../ui/button';
@@ -41,7 +42,15 @@ export class ResultsScene extends Phaser.Scene {
       if (i < result.stars) {
         const star = this.add.image(x, y, TEX.star).setScale(0);
         root.add(star);
-        this.tweens.add({ targets: star, scale: i === 1 ? 1.05 : 0.9, angle: { from: -90, to: 0 }, delay: 400 + i * 280, duration: 420, ease: 'Back.Out' });
+        this.tweens.add({
+          targets: star,
+          scale: i === 1 ? 1.05 : 0.9,
+          angle: { from: -90, to: 0 },
+          delay: 400 + i * 280,
+          duration: 420,
+          ease: 'Back.Out',
+          onStart: () => audio.play('star'),
+        });
       }
     }
 
