@@ -193,3 +193,71 @@ test('Studio on a narrow landscape screen generates and edits a table mission', 
   await button('Delete').click();
   await expect(button('Create mission')).toBeVisible();
 });
+
+test('editing questions asks before discarding a result earned in another tab', async ({ page, context }) => {
+  await page.goto('/');
+  await waitForScene(page, 'Title');
+  await clickGame(page, 780, 644);
+  await page.getByText('Create mission', { exact: true }).click();
+  await page.locator('#name').fill('Shared challenge');
+  await page.locator('#count').fill('21');
+  await page.locator('#questions').fill('3+2');
+  await page.getByText('Save mission', { exact: true }).click();
+  await page.getByText('Edit', { exact: true }).click();
+
+  const player = await context.newPage();
+  await player.goto('/');
+  await waitForScene(player, 'Title');
+  await clickGame(player, 640, 456);
+  await player.getByRole('button', { name: 'Play' }).click();
+  await waitForScene(player, 'Game');
+  const target = await player.waitForFunction(() =>
+    (window as unknown as PlayState).__NINJA__.scene.getScene('Game').run.correctGhost);
+  const ghost = await target.jsonValue();
+  if (!ghost) throw Error('No ghost');
+  await clickGame(player, ghost.x, ghost.y);
+  await waitForScene(player, 'Results');
+  await player.close();
+
+  await page.locator('#questions').fill('7+3');
+  let warning = '';
+  page.once('dialog', async dialog => {
+    warning = dialog.message();
+    await dialog.dismiss();
+  });
+  await page.getByText('Save mission', { exact: true }).click();
+  expect(warning).toContain('clears earlier results');
+  await page.reload();
+  await waitForScene(page, 'Title');
+  await clickGame(page, 780, 644);
+  await page.getByRole('button', { name: 'Results' }).click();
+  await expect(page.locator('#detail')).toContainText('3 + 2 = 5');
+});
+
+test('tapping the charged freeze label activates the companion without throwing', async ({ page }) => {
+  await page.goto('/');
+  await waitForScene(page, 'Title');
+  await page.evaluate(() => {
+    localStorage.setItem('ninja-mission/save', JSON.stringify({version: 1, stars: {'w1-s1': 1}}));
+  });
+  await page.reload();
+  await waitForScene(page, 'Title');
+  await clickGame(page, 640, 360);
+  await waitForScene(page, 'WorldMap');
+  await clickGame(page, 304, 470);
+  await waitForScene(page, 'StageIntro');
+  await page.keyboard.press('Enter');
+  await waitForScene(page, 'Game');
+  await page.waitForFunction(() => (window as unknown as PlayState).__NINJA__.scene.getScene('Game').run.phase === 'active');
+  const ammo = await page.evaluate(() => {
+    const { run } = (window as unknown as PlayState).__NINJA__.scene.getScene('Game');
+    run.charge = 3;
+    return run.ammo;
+  });
+  await clickGame(page, 101, 402);
+  const result = await page.evaluate(() => {
+    const { run } = (window as unknown as PlayState).__NINJA__.scene.getScene('Game');
+    return { ammo: run.ammo, frozen: run.freezeMs > 0 };
+  });
+  expect(result).toEqual({ ammo, frozen: true });
+});

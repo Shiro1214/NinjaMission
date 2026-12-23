@@ -130,17 +130,19 @@ export class GameScene extends Phaser.Scene {
     if (companion) {
       const index = looks.data.companion;
       this.friend = this.add.image(101, 309, 'spirit' + index).setDisplaySize(130, 130).setFlipX(true).setDepth(20).setInteractive({ useHandCursor: true });
-      this.power = label(this, 101, 402, '', { size: 25, weight: '700' }).setDepth(21);
+      this.power = label(this, 101, 402, '', { size: 25, weight: '700' }).setDepth(21).setInteractive({ useHandCursor: true });
       const activate = () => {
         if (!this.pausing && this.run.freeze()) {
           audio.play('star');
           this.fx.burst(101, 300, true);
         }
       };
-      this.friend.on('pointerdown', (_p: Phaser.Input.Pointer, _x: number, _y: number, event: Phaser.Types.Input.EventData) => {
+      const onTap = (_p: Phaser.Input.Pointer, _x: number, _y: number, event: Phaser.Types.Input.EventData) => {
         event.stopPropagation();
         activate();
-      });
+      };
+      this.friend.on('pointerdown', onTap);
+      this.power.on('pointerdown', onTap);
       this.input.keyboard?.on('keydown-F', activate);
     }
     const tutorial = !!stage?.tutorial;

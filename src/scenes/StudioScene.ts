@@ -95,7 +95,7 @@ export class StudioScene extends Phaser.Scene {
 
   private editor(m?: Omit<Mission, 'id'> & Partial<Pick<Assignment, 'id' | 'attempts'>>): void {
     let dirty = false;
-    this.page(m?.id ? 'Edit mission' : 'New mission', `<form>
+    this.page(m?.id ? 'Edit mission' : 'New mission', `<form novalidate>
       <section class="questions">
         <label>Mission name<input id="name" required maxlength="32" placeholder="Friday’s maths challenge"></label>
         <div class="generator">
@@ -177,7 +177,8 @@ export class StudioScene extends Phaser.Scene {
         world: Number(input('world').value), seconds: Number(input('seconds').value), boss: input('boss').checked,
         message: input('message').value.trim(), reward: input('reward').value.trim(),
       };
-      if (m?.attempts?.length && JSON.stringify(m.questions) !== JSON.stringify(set) && !confirm('Changing questions clears earlier results for this mission. Continue?')) return;
+      const current = assignments().find(item => item.id === mission.id);
+      if (current?.attempts.length && JSON.stringify(current.questions) !== JSON.stringify(set) && !confirm('Changing questions clears earlier results for this mission. Continue?')) return;
       if (!saveMission(mission)) return this.error();
       if ((e.submitter as HTMLButtonElement)?.value === 'play') this.play(mission);
       else this.library();
