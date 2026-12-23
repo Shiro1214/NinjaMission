@@ -1,3 +1,4 @@
+import { SPIRITS } from '../core/spirits';
 import { bossGoal, type Mission } from '../core/studio';
 import Phaser from 'phaser';
 import { TEX } from '../art/textures';
@@ -130,10 +131,17 @@ export class ResultsScene extends Phaser.Scene {
     } else {
       this.root.add(label(this, GAME_WIDTH / 2, 370, STRINGS.tryAgainSub, { size: 34, color: CSS.ink, stroke: CSS.paper, strokeThickness: 0, wrapWidth: 560 }));
     }
+    const stage = findStage(stageId);
+    const winSpirit = won && stage && (stage.index === 0 || stage.boss) ? SPIRITS[stage.world] : undefined;
+    if (winSpirit) {
+      this.root.add(this.add.image(391, 369, 'spirit' + stage!.world).setDisplaySize(120, 120));
+    }
     const next = nextStage(stageId);
     const canGoNext = won && !!next && progress().isUnlocked(next.id);
     this.ribbon(
-      outcome?.unlockedWorld != null
+      winSpirit && !stage?.boss ? winSpirit.name + ' joined the Spirit Grove!'
+        : winSpirit && !next ? 'All five spirits are home!'
+        : outcome?.unlockedWorld != null
         ? STRINGS.newWorld(WORLDS[outcome.unlockedWorld]?.name ?? '')
         : outcome?.unlockedStageId
           ? STRINGS.newStage

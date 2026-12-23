@@ -31,6 +31,7 @@ class MusicPlayer {
   private step = 0;
   private nextTime = 0;
   private key = 0;
+  private trial = false;
 
   get playing(): boolean {
     return this.timer !== null;
@@ -49,7 +50,8 @@ class MusicPlayer {
     this.timer = null;
   }
 
-  setWorld(world: number): void {
+  setWorld(world: number, trial = false): void {
+    this.trial = trial;
     this.key = WORLD_KEYS[world] ?? 0;
   }
 
@@ -59,7 +61,7 @@ class MusicPlayer {
     if (!ctx || !bus) return;
     // Skip ahead if the tab was asleep, rather than playing a burst of late notes.
     if (this.nextTime < ctx.currentTime - 0.2) this.nextTime = ctx.currentTime + 0.05;
-    const eighth = 60 / BPM / 2;
+    const eighth = 60 / (this.trial ? 122 : BPM) / 2;
     const audible = audio.musicAudible;
     while (this.nextTime < ctx.currentTime + 0.25) {
       // Keep time while muted or at zero volume, but don't build any audio nodes.
@@ -70,12 +72,14 @@ class MusicPlayer {
   }
 
   private playStep(ctx: AudioContext, bus: GainNode, step: number, t: number): void {
-    const degree = MELODY[step] ?? -1;
+    const call = [0, 3, 4, -1, 3, 2, 1, -1, 0, 4, 5, 6, 5, -1, 4, 3];
+    const degree = this.trial && step % 32 < 16 ? call[step % 16]! : MELODY[step] ?? -1;
     if (degree >= 0) this.pluck(ctx, bus, midiHz(64 + this.key + (PENTA[degree] ?? 0)), t);
     const inBar = step % 8;
     const bar = Math.floor(step / 8);
     const root = 40 + this.key + (BASS[bar] ?? 0);
     if (inBar === 0) this.bass(ctx, bus, midiHz(root), t);
+    if (this.trial && (inBar === 3 || inBar === 6)) this.bass(ctx, bus, midiHz(root + 12), t);
     if (inBar === 4) this.bass(ctx, bus, midiHz(root + 7), t);
     if (inBar % 2 === 1) this.shaker(ctx, bus, t, inBar === 7 ? 0.05 : 0.03);
   }

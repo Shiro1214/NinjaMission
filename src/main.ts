@@ -1,3 +1,4 @@
+import { GroveScene } from './scenes/GroveScene';
 import { StudioScene } from './scenes/StudioScene';
 import { ReviewScene } from './scenes/ReviewScene';
 import '@fontsource/fredoka/500.css';
@@ -31,7 +32,7 @@ const game = new Phaser.Game({
   },
   input: { activePointers: 3 },
   render: { antialias: true, roundPixels: false },
-  scene: [BootScene, StudioScene, TitleScene, WorldMapScene, StageIntroScene, GameScene, ResultsScene, ReviewScene, PauseScene, SettingsScene, PracticeSetupScene, DojoScene],
+  scene: [BootScene, GroveScene, StudioScene, TitleScene, WorldMapScene, StageIntroScene, GameScene, ResultsScene, ReviewScene, PauseScene, SettingsScene, PracticeSetupScene, DojoScene],
 });
 
 // Background music starts with the first tap (browsers block audio before that).

@@ -4,7 +4,7 @@ import { createRng, type Rng } from './rng';
 import { multiplierFor, pointsForHit, starsFor } from './scoring';
 
 /** How a group of ghosts moves across the field. */
-export type Movement = 'drifter' | 'zigzag' | 'dasher';
+export type Movement = 'drifter' | 'zigzag' | 'dasher' | 'spark' | 'pulse' | 'glide' | 'swoop';
 
 /** Difficulty for one problem. Stages return the same params every time; Endless ramps them up. */
 export interface LevelParams {
@@ -17,6 +17,7 @@ export interface LevelParams {
 }
 
 export interface RunConfig {
+  companion?: boolean;
   questions?: readonly Problem[];
   /** Problems in the stage; null = keep going until the player stops (Practice) or runs out of hearts (Endless). */
   problems: number | null;
@@ -107,6 +108,16 @@ export const RELAXED_SPEED = 0.6;
 export class StageRun {
   config: RunConfig;
   private readonly rng: Rng;
+
+  charge = 0;
+  freezeMs = 0;
+
+  freeze(): boolean {
+    if (this.phase !== 'active' || this.charge < 3) return false;
+    this.charge = 0;
+    this.freezeMs = 5000;
+    return true;
+  }
 
   phase: Phase = 'waiting';
   hearts: number | null;
@@ -257,7 +268,8 @@ export class StageRun {
         if (this.phaseMs >= TIMING.waitMs) this.spawnProblem();
         break;
       case 'active':
-        this.moveGhosts(dt, 1);
+        if (this.freezeMs > 0) this.freezeMs = Math.max(0, this.freezeMs - dt);
+        else this.moveGhosts(dt, 1);
         this.moveShurikens(dt);
         this.checkHits();
         if (this.phase === 'active') this.checkEscape();
@@ -284,6 +296,7 @@ export class StageRun {
   }
 
   private setPhase(p: Phase): void {
+    this.freezeMs = 0;
     this.phase = p;
     this.phaseMs = 0;
     this.phaseProgress = 0;
@@ -362,6 +375,19 @@ export class StageRun {
       let speedFactor = 1;
       let offset = 0;
       switch (g.movement) {
+        case 'spark':
+          speedFactor = Math.min(1.85, 0.45 + t * 0.18);
+          break;
+        case 'pulse':
+          speedFactor = t % 1.8 < 0.9 ? 1.9 : 0;
+          break;
+        case 'glide':
+          speedFactor = 1 + 1.65 * Math.cos(t * 3);
+          break;
+        case 'swoop':
+          speedFactor = 0.95 + 0.65 * Math.sin(t * 4);
+          offset = 55 * Math.sin(t * 4);
+          break;
         case 'drifter':
           offset = Math.sin(t * 2.2 + g.id) * 10;
           break;
@@ -427,6 +453,7 @@ export class StageRun {
   private onCorrect(g: GhostState): void {
     g.state = 'hit';
     this.correct += 1;
+    if (this.config.companion) this.charge = Math.min(3, this.charge + 1);
     this.streak += 1;
     this.bestStreak = Math.max(this.bestStreak, this.streak);
     this.answerMsTotal += this.elapsedMs - this.problemStartMs;

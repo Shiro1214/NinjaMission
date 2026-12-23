@@ -280,7 +280,7 @@ describe('campaign playthrough', () => {
       problems: stage.boss ? null : stage.problems,
       goalCorrect: stage.boss ? BOSS_HEALTH : null,
       targetMs: stage.targetMs,
-      level: () => levelFor(stage),
+      level: ({ problemIndex }) => levelFor(stage, problemIndex),
     });
     for (let i = 0; i < (stage.boss ? BOSS_HEALTH : stage.problems); i++) {
       runUntil(run, has('problem-start'));
@@ -291,4 +291,23 @@ describe('campaign playthrough', () => {
     }
     expect(run.result()).toMatchObject({ completed: true, mistakes: 0, stars: 3 });
   });
+});
+
+it('banks a companion freeze for the next question without stopping throws', () => {
+  const run = makeRun({ companion: true });
+  for (let i = 0; i < 3; i++) {
+    waitForProblem(run);
+    expect(run.freeze()).toBe(false);
+    hit(run, 'correct');
+    finishProblem(run);
+  }
+  waitForProblem(run);
+  const before = run.ghosts.map(g => [g.x, g.y]);
+  expect(run.freeze()).toBe(true);
+  expect(run.freeze()).toBe(false);
+  for (let i = 0; i < 16; i++) run.update(250);
+  expect(run.ghosts.map(g => [g.x, g.y])).toEqual(before);
+  hit(run, 'correct');
+  expect(run.freezeMs).toBe(0);
+  expect(run.charge).toBe(1);
 });

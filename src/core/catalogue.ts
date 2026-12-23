@@ -1,3 +1,4 @@
+import { trialMovement } from './spirits';
 import type { Op, ProblemSpec } from './math';
 import type { LevelParams, Movement } from './stageRun';
 
@@ -185,8 +186,8 @@ export function previousStage(id: string): StageDef | undefined {
   return i > 0 ? ALL_STAGES[i - 1] : undefined;
 }
 
-export function levelFor(stage: StageDef): LevelParams {
-  return { spec: stage.spec, options: stage.options, speed: stage.speed, movements: stage.movements };
+export function levelFor(stage: StageDef, wave = 0): LevelParams {
+  return { spec: stage.spec, options: stage.options, speed: stage.speed, movements: stage.boss ? [trialMovement(stage.world, wave)] : stage.movements };
 }
 
 /** Operations a player has met once they've reached a world (used by Endless mode). */

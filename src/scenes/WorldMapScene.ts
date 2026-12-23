@@ -111,8 +111,10 @@ export class WorldMapScene extends Phaser.Scene {
       label(this, GAME_WIDTH / 2 + 20, 640, STRINGS.worldLocked(prev?.name ?? ''), { size: 28, wrapWidth: 640 });
     }
 
-    if (unlocked && assignments().length) {
-      button(this, 640, 640, 'My missions', () => this.leave(() => this.scene.start('Studio', { kids: true })), { width: 300, height: 76 });
+    const custom = assignments().length > 0;
+    if (unlocked) button(this, custom ? 465 : 640, 640, 'Spirit Grove', () => this.leave(() => this.scene.start('Grove', { world: this.world })), { width: 300, height: 76 });
+    if (unlocked && custom) {
+      button(this, 815, 640, 'My missions', () => this.leave(() => this.scene.start('Studio', { kids: true })), { width: 300, height: 76 });
     }
     // World arrows
     if (this.world > 0) button(this, 80, 640, '◀', () => this.go(-1), { width: 100, height: 80, color: COLORS.paper, fontSize: 40 });
@@ -145,7 +147,7 @@ export class WorldMapScene extends Phaser.Scene {
     if (!unlocked) {
       c.add(this.add.image(0, -2, TEX.lock));
     } else if (s.boss) {
-      c.add(this.add.image(0, 4, TEX.bossFace).setScale(0.95));
+      c.add(this.add.image(0, 0, 'spirit' + s.world).setDisplaySize(106, 106));
     } else {
       c.add(label(this, 0, -2, String(s.index + 1), { size: 48, weight: '700', color: CSS.ink, stroke: CSS.paper, strokeThickness: 0 }));
     }

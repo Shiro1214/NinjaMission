@@ -1,3 +1,4 @@
+import { SPIRITS } from '../core/spirits';
 import { bossGoal, missionConfig, recordAttempt, type Mission } from '../core/studio';
 import Phaser from 'phaser';
 import { createBackdrop, type Backdrop } from '../art/backgrounds';
@@ -57,6 +58,8 @@ export class GameScene extends Phaser.Scene {
   private stage: StageDef | null = null;
   private practice: PracticeChoice | undefined;
   private run!: StageRun;
+  private friend?: Phaser.GameObjects.Image;
+  private power?: Phaser.GameObjects.Text;
   private lane = -1;
   private guide!: Phaser.GameObjects.Graphics;
   private hud!: Hud;
@@ -87,6 +90,8 @@ export class GameScene extends Phaser.Scene {
   init(data: GameSceneData): void {
     this.mode = data.mode ?? 'stage';
     this.practice = data.practice;
+    this.friend = undefined;
+    this.power = undefined;
     this.missionCounter = undefined;
     this.mission = this.mode === 'mission' ? data.mission : undefined;
     this.stage = this.mode === 'stage' ? (findStage(data.stageId ?? '') ?? WORLDS[0]?.stages[0] ?? null) : null;
@@ -114,13 +119,30 @@ export class GameScene extends Phaser.Scene {
     const theme = WORLDS[world]?.theme ?? 'dojo';
     this.backdrop = createBackdrop(this, theme);
     this.ghostTint = GHOST_TINT[theme] ?? 0xffffff;
-    music.setWorld(world);
+    music.setWorld(world, !!stage?.boss);
     const looks = progress();
     this.ninja = new Ninja(this);
     this.ninja.setScarfColor(resolveScarf(looks.data.cosmetics.scarf, looks.totalStars()).color);
     this.shurikenTexture = resolveShuriken(looks.data.cosmetics.shuriken, looks.totalStars()).texture;
     this.fx = new Effects(this);
 
+    const companion = !!stage && looks.rescued(looks.data.companion);
+    if (companion) {
+      const index = looks.data.companion;
+      this.friend = this.add.image(101, 309, 'spirit' + index).setDisplaySize(130, 130).setFlipX(true).setDepth(20).setInteractive({ useHandCursor: true });
+      this.power = label(this, 101, 402, '', { size: 25, weight: '700' }).setDepth(21);
+      const activate = () => {
+        if (!this.pausing && this.run.freeze()) {
+          audio.play('star');
+          this.fx.burst(101, 300, true);
+        }
+      };
+      this.friend.on('pointerdown', (_p: Phaser.Input.Pointer, _x: number, _y: number, event: Phaser.Types.Input.EventData) => {
+        event.stopPropagation();
+        activate();
+      });
+      this.input.keyboard?.on('keydown-F', activate);
+    }
     const tutorial = !!stage?.tutorial;
     if (this.mission) {
       this.run = new StageRun(missionConfig(this.mission, settings.relaxed));
@@ -129,13 +151,14 @@ export class GameScene extends Phaser.Scene {
       if (badge.width > 310) badge.setScale(310 / badge.width);
     } else if (this.mode === 'stage' && stage) {
       this.run = new StageRun({
+        companion,
         problems: stage.boss ? null : stage.problems,
         goalCorrect: stage.boss ? BOSS_HEALTH : null,
         hearts: tutorial ? null : 3,
         targetMs: stage.targetMs,
         relaxed: settings.relaxed,
-        level: () => {
-          const p = levelFor(stage);
+        level: ({ problemIndex }) => {
+          const p = levelFor(stage, problemIndex);
           return tutorial ? { ...p, speed: p.speed * TUTORIAL_SPEED } : p;
         },
       });
@@ -159,8 +182,8 @@ export class GameScene extends Phaser.Scene {
       ammo: this.run.ammoCapacity,
       shurikenTexture: this.shurikenTexture,
     });
-    if (this.mission?.boss) this.boss = new BossView(this, bossGoal(this.mission));
-    if (stage?.boss) this.boss = new BossView(this, BOSS_HEALTH);
+    if (this.mission?.boss) this.boss = new BossView(this, bossGoal(this.mission), world);
+    if (stage?.boss) this.boss = new BossView(this, BOSS_HEALTH, world);
     if (this.mode === 'endless') this.hud.setLevel(0);
     if (this.mode === 'practice') {
       button(this, 100, 52, STRINGS.done, () => this.run.finish(), { width: 160, height: 70, fontSize: 30, color: COLORS.paper }).setDepth(60);
@@ -221,6 +244,13 @@ export class GameScene extends Phaser.Scene {
     this.boss?.update(dt);
     this.run.update(dt);
     for (const e of this.run.drainEvents()) this.handle(e);
+    if (this.friend && this.power) {
+      const { charge, freezeMs } = this.run;
+      const ready = charge === 3;
+      this.power.setText(freezeMs ? 'Frozen ' + Math.ceil(freezeMs / 1000) : ready ? 'Tap to freeze!' : SPIRITS[progress().data.companion]!.name + ' ' + charge + '/3');
+      this.power.setColor(ready ? '#ffcf48' : '#ffffff');
+      this.friend.y = 309 + (fxPrefs.reduceMotion ? 0 : Math.sin(_time / 260) * (ready ? 10 : 4));
+    }
     this.drawGuide();
     this.syncSprites(dt);
     this.updateTutorial();
@@ -231,7 +261,7 @@ export class GameScene extends Phaser.Scene {
   private fire(x: number, y: number): void {
     audio.unlock();
     if (!this.ended && !this.pausing && this.run.throwAt(x, y)) {
-      this.ninja.throwToward(x, y);
+      this.ninja.throwToward();
       audio.play('throw');
     }
   }
@@ -239,6 +269,12 @@ export class GameScene extends Phaser.Scene {
   private drawGuide(): void {
     const g = this.guide.clear();
     if (this.run.phase !== 'active') return;
+    if (this.run.freezeMs > 0) {
+      g.lineStyle(14, COLORS.sky, 0.9);
+      g.strokeRect(0, 0, GAME_WIDTH, 720);
+      g.fillStyle(COLORS.sky, 0.14);
+      g.fillRect(0, 0, GAME_WIDTH, 720);
+    }
     const target = this.run.ghosts[this.lane];
     if (target) {
       const x = target.x - 65;
@@ -332,6 +368,11 @@ export class GameScene extends Phaser.Scene {
     this.ghostSprites.get(ghostId)?.hit(true);
     this.ninja.cheer();
     this.fx.burst(x, y, multiplier > 1);
+    if (this.stage && !fxPrefs.reduceMotion) {
+      const spark = this.add.image(x, y, TEX.star).setScale(0.38).setDepth(35);
+      this.tweens.add({ targets: spark, x: 104, y: this.friend ? 310 : 560, scale: 0.14, angle: 270,
+        duration: 640, ease: 'Cubic.In', onComplete: () => spark.destroy() });
+    }
     this.fx.shake('light');
     this.fx.floatText(x, y - 40, `+${points}`);
     audio.play('correct', { streak });
@@ -386,7 +427,7 @@ export class GameScene extends Phaser.Scene {
     this.hand.setVisible(show);
     if (show && c) {
       const bob = fxPrefs.reduceMotion ? 0 : Math.sin(this.time.now / 180) * 10;
-      this.hand.setPosition(c.x + 10 + bob, c.y + 20 + bob);
+      this.hand.setPosition(c.x + 23 + bob, c.y + 46 + bob);
     }
   }
 

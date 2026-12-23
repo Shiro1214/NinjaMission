@@ -1,103 +1,72 @@
 import Phaser from 'phaser';
 import { FIELD } from '../core/layout';
-import { ART } from './palette';
-import { TEX } from './textures';
+import { fxPrefs } from './effects';
 
-/** The player's ninja: a body, a throwing arm and a scarf that flows in the wind. */
+// Recolour only the red cloth in each illustrated pose, keeping the painted shadows.
+function costume(scene: Phaser.Scene, pose: string, color: number): string {
+  if (color === 0xff4f5e) return pose;
+  const key = pose + '-' + color;
+  if (scene.textures.exists(key)) return key;
+  const source = scene.textures.get(pose).getSourceImage() as HTMLImageElement;
+  const texture = scene.textures.createCanvas(key, source.width, source.height);
+  if (!texture) return pose;
+  const ctx = texture.context;
+  ctx.drawImage(source, 0, 0);
+  const pixels = ctx.getImageData(0, 0, source.width, source.height);
+  const d = pixels.data;
+  const rgb = Phaser.Display.Color.IntegerToRGB(color);
+  for (let i = 0; i < d.length; i += 4) {
+    const r = d[i]!, g = d[i+1]!, b = d[i+2]!;
+    if (r < 45 || g > r * 0.53 || b > r * 0.72 || g > b * 1.6) continue;
+    d[i] = rgb.r * r / 255;
+    d[i+1] = rgb.g * r / 255;
+    d[i+2] = rgb.b * r / 255;
+  }
+  ctx.putImageData(pixels, 0, 0);
+  texture.refresh();
+  return key;
+}
+
 export class Ninja {
   readonly container: Phaser.GameObjects.Container;
   private readonly body: Phaser.GameObjects.Image;
-  private readonly arm: Phaser.GameObjects.Image;
-  private readonly scarf: Phaser.GameObjects.Graphics;
-  private readonly band: Phaser.GameObjects.Graphics;
-  private readonly scene: Phaser.Scene;
-  private scarfColor: number = ART.scarf;
+  private ready = 'ready';
+  private attack = 'throw';
+  private timer = 0;
+  private time = 0;
 
-  /** Recolour the scarf and headband (cosmetics). */
+  constructor(private scene: Phaser.Scene) {
+    this.body = scene.add.image(0, 18, this.ready).setOrigin(0.5, 1).setDisplaySize(228, 228);
+    const shadow = scene.add.ellipse(5, -4, 144, 20, 0x100725, 0.48);
+    this.container = scene.add.container(FIELD.ninjaFeet.x, FIELD.ninjaFeet.y, [shadow, this.body]).setDepth(20);
+  }
+
   setScarfColor(color: number): void {
-    this.scarfColor = color;
-    this.drawBand();
+    this.ready = costume(this.scene, 'ready', color);
+    this.attack = costume(this.scene, 'throw', color);
+    this.body.setTexture(this.ready);
   }
 
-  private drawBand(): void {
-    // Matches the head outline in the body texture: head centre is 124px above the feet.
-    this.band.clear();
-    this.band.fillStyle(this.scarfColor, 1);
-    this.band.fillRoundedRect(-46, -156, 92, 13, 5);
-    this.band.lineStyle(3, ART.ink, 1);
-    this.band.strokeRoundedRect(-46, -156, 92, 13, 5);
-  }
-  private t = 0;
-
-  constructor(scene: Phaser.Scene) {
-    this.scene = scene;
-    const { x, y } = FIELD.ninjaFeet;
-    this.scarf = scene.add.graphics();
-    this.body = scene.add.image(0, 0, TEX.ninjaBody).setOrigin(0.5, 1);
-    // Shoulder sits on the right side of the body.
-    this.arm = scene.add.image(18, -78, TEX.ninjaArm).setOrigin(14 / 76, 0.5);
-    this.arm.setRotation(0.9);
-    this.band = scene.add.graphics();
-    this.container = scene.add.container(x, y, [this.scarf, this.body, this.band, this.arm]);
-    this.container.setDepth(20);
-    this.drawBand();
-  }
-
-  update(dtMs: number): void {
-    this.t += dtMs / 1000;
-    // Idle breathing
-    this.body.setScale(1, 1 + Math.sin(this.t * 3) * 0.012);
-    this.drawScarf();
-  }
-
-  private drawScarf(): void {
-    const g = this.scarf;
-    g.clear();
-    // Two tails from the back of the headband (left side), waving in the wind.
-    const ox = -44;
-    const oy = -149;
-    for (let tail = 0; tail < 2; tail++) {
-      const pts: Phaser.Math.Vector2[] = [];
-      const top: Phaser.Math.Vector2[] = [];
-      const bottom: Phaser.Math.Vector2[] = [];
-      const len = tail === 0 ? 70 : 54;
-      for (let i = 0; i <= 10; i++) {
-        const f = i / 10;
-        const x = ox - f * len;
-        const y = oy + tail * 8 + f * 14 + Math.sin(this.t * 7 - f * 4 + tail) * 7 * f;
-        const w = 7 - f * 3;
-        pts.push(new Phaser.Math.Vector2(x, y));
-        top.push(new Phaser.Math.Vector2(x, y - w));
-        bottom.push(new Phaser.Math.Vector2(x, y + w));
-      }
-      const poly = [...top, ...bottom.reverse()];
-      g.fillStyle(this.scarfColor, 1);
-      g.fillPoints(poly, true);
-      g.lineStyle(3, ART.ink, 1);
-      g.strokePoints(poly, true);
+  update(dt: number): void {
+    this.time += dt;
+    if (this.timer > 0) {
+      this.timer -= dt;
+      if (this.timer <= 0) this.body.setTexture(this.ready);
     }
+    this.body.y = 18 + (fxPrefs.reduceMotion ? 0 : Math.sin(this.time / 300) * 2);
   }
 
-  /** Swing the arm toward a point in field coordinates. */
-  throwToward(x: number, y: number): void {
-    const sx = this.container.x + this.arm.x;
-    const sy = this.container.y + this.arm.y;
-    const angle = Math.atan2(y - sy, x - sx);
-    this.scene.tweens.killTweensOf(this.arm);
-    this.arm.setRotation(angle - 1.6);
-    this.scene.tweens.add({ targets: this.arm, rotation: angle, duration: 70, ease: 'Back.Out' });
-    this.scene.tweens.add({ targets: this.arm, rotation: 0.9, delay: 220, duration: 260, ease: 'Sine.InOut' });
+  throwToward(): void {
+    this.timer = 280;
+    this.body.setTexture(this.attack);
   }
 
   cheer(): void {
-    this.scene.tweens.killTweensOf(this.container);
-    this.container.y = FIELD.ninjaFeet.y;
-    this.scene.tweens.add({ targets: this.container, y: FIELD.ninjaFeet.y - 26, duration: 160, yoyo: true, ease: 'Quad.Out' });
+    if (!fxPrefs.reduceMotion) this.scene.tweens.add({ targets: this.body, x: 12, duration: 110, yoyo: true });
   }
 
   flinch(): void {
-    this.scene.tweens.killTweensOf(this.container);
-    this.container.x = FIELD.ninjaFeet.x;
-    this.scene.tweens.add({ targets: this.container, x: FIELD.ninjaFeet.x - 10, duration: 60, yoyo: true, repeat: 2 });
+    this.body.setTint(0xff9999);
+    this.scene.time.delayedCall(240, () => this.body.clearTint());
   }
 }

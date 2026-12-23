@@ -31,7 +31,8 @@ export class DojoScene extends Phaser.Scene {
 
     this.ninja = new Ninja(this);
     this.ninja.container.setPosition(190, 560).setScale(1.5);
-    this.spinner = this.add.image(190, 250, TEX.shuriken).setScale(2.2);
+    button(this, 185, 633, 'Spirit Grove', () => this.scene.start('Grove', { world: 0, dojo: true }), { width: 265, height: 74 });
+    this.spinner = this.add.image(190, 185, TEX.shuriken).setScale(2.2);
     this.render();
   }
 

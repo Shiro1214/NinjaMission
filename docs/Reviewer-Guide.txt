@@ -24,6 +24,12 @@ A short playthrough
    to see the summary. The gear menu on the title screen offers slower
    play, reduced motion and optional device speech.
 
+Spirit Grove
+
+Finish the tutorial to bring Kiko home. In stage two, get three answers
+right, then tap Kiko or press F to freeze the ghosts. Choose companions
+in Spirit Grove on the map or in the Dojo. Each world has its own trial.
+
 Sensei Studio
 
 Choose Sensei Studio on the title screen. Select Try a sample and then
@@ -45,6 +51,6 @@ No account, ads or in-game purchases.
 
 Production notes
 
-This is a web build by HengLong Sun. The title mascot and five landscapes
-use AI-generated artwork. Gameplay sprites, effects and music are created
+This is a web build by HengLong Sun. Rin, the spirits and landscapes
+use AI-generated artwork. Numbered ghosts, effects and music are created
 in code. Engine and font notices are included in the HTML file.

@@ -8,6 +8,16 @@ A math-practice game for kids aged 6–11. Tap to throw shurikens at the ghost c
 
 Run `npm run demo` after installing dependencies to make a standalone copy of the current build. Open `dist/Ninja-Mission.html` directly in a browser. The hosted version may differ until deployment.
 
+## Spirit Grove
+
+Help Rin bring five spirits home. Clear the first stage of each world to rescue its companion. Visit **Spirit Grove** from the map or Dojo to pick a friend. Each lit lantern marks a cleared stage.
+
+In the campaign, three correct answers charge a freeze. Tap your companion or press **F** during a question to hold the ghosts still for up to five seconds. Shots keep flying. A freeze ends when the question is resolved, and the next correct answer starts refilling the charge.
+
+Each spirit runs a different trial. Kiko accelerates, Boba moves to a beat, Yuki slides backwards, Momo swoops, and Luna cycles through all four patterns.
+
+![Spirit Grove with all five friends rescued](docs/screenshots/grove.jpg)
+
 ## Sensei Studio
 
 From the title screen choose **Sensei Studio → Try a sample → Save & play** for a five-question boss battle. Parents can type or paste 1–20 questions in order, or generate a set using an operation, number range and selected tables. Use one question per line or separate them with commas. Examples include `8+4`, `14-6`, `3x5` and `20/4`. The game checks supplied answers. Addition and subtraction stay within 100, and multiplication and division use whole-number facts through 12 × 12.
@@ -91,7 +101,7 @@ npm run test:e2e   # headless browser smoke test against the production build
   - Endless and Practice difficulty
   - cosmetics
 - **`src/scenes/`** renders that state and turns taps into core calls.
-- Gameplay sprites and effects are drawn in code. WebP illustrations in `src/art/worlds/` provide the five landscapes and the title mascot.
+- WebP illustrations in `src/art/worlds/` provide the five landscapes, companions and ninja poses. Ghosts, shurikens and effects are drawn in code.
 - **Sound effects and music are synthesised with the Web Audio API** (`src/audio/`), so there are no audio files to license.
 - **CI** (`.github/workflows/ci.yml`) runs typecheck, lint, unit tests, build and the smoke test on every pull request.
 - **Deployment** (`.github/workflows/deploy.yml`) publishes `master` to GitHub Pages. This needs a one-time setting: **Settings → Pages → Source: GitHub Actions**.
@@ -105,7 +115,7 @@ The v1 Android project is preserved in [`legacy/android/`](legacy/android/) and 
 
 - Font: [Fredoka](https://fonts.google.com/specimen/Fredoka) (SIL Open Font License), self-hosted via [Fontsource](https://fontsource.org/).
 - Engine: [Phaser](https://phaser.io/) (MIT).
-- The title mascot and five landscape illustrations were generated with OpenAI image generation for this project. Gameplay sprites, music and sound effects are generated in code.
+- Rin, the five guardian spirits and the landscapes were generated with OpenAI image generation for this project. The numbered ghosts, music and sound effects are generated in code.
 
 ## License
 
