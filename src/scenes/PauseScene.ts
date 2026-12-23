@@ -31,6 +31,7 @@ export class PauseScene extends Phaser.Scene {
     const toMap = this.game_.mode === 'stage' || this.game_.mode === undefined;
     button(this, cx, 504, toMap ? STRINGS.map : STRINGS.home, () => this.leave(() => this.exit()), { width: 360, height: 84, color: COLORS.paper });
     iconButton(this, cx + 210, 140, TEX.iconGear, () => this.scene.launch('Settings', { opener: 'Pause' }), 1.1);
+    if (this.sys.game.device.os.desktop) label(this, cx, 657, STRINGS.keyboardHint, { size: 30 });
     this.input.keyboard?.on('keydown-ESC', () => this.resume());
   }
 

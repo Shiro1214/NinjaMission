@@ -1,3 +1,4 @@
+import { assignments } from '../core/studio';
 import Phaser from 'phaser';
 import { createBackdrop, type Backdrop } from '../art/backgrounds';
 import { TEX } from '../art/textures';
@@ -110,6 +111,9 @@ export class WorldMapScene extends Phaser.Scene {
       label(this, GAME_WIDTH / 2 + 20, 640, STRINGS.worldLocked(prev?.name ?? ''), { size: 28, wrapWidth: 640 });
     }
 
+    if (unlocked && assignments().length) {
+      button(this, 640, 640, 'My missions', () => this.leave(() => this.scene.start('Studio', { kids: true })), { width: 300, height: 76 });
+    }
     // World arrows
     if (this.world > 0) button(this, 80, 640, '◀', () => this.go(-1), { width: 100, height: 80, color: COLORS.paper, fontSize: 40 });
     if (this.world < WORLDS.length - 1) button(this, GAME_WIDTH - 80, 640, '▶', () => this.go(1), { width: 100, height: 80, color: COLORS.paper, fontSize: 40 });

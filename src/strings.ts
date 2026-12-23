@@ -4,7 +4,15 @@
  */
 export const STRINGS = {
   gameTitle: 'Ninja Mission',
-  tagline: 'Throw at the ghost with the right answer!',
+  tagline: 'Tap the ghost with the right answer!',
+  keyboardHint: '↑ ↓   Pick a ghost      •      Space   Throw',
+  review: 'Review',
+  reviewCount: (index: number, total: number) => `Review   ${index} / ${total}`,
+  solved: 'All solved!',
+  hintAdd: 'Count both colours together.',
+  hintSubtract: 'Count the dots left after crossing some out.',
+  hintTimes: (a: number, b: number) => `Count ${a} rows of ${b}.`,
+  hintDivide: (b: number) => `Each row has ${b}. How many rows are there?`,
   loading: 'Loading…',
   play: 'Play',
   retry: 'Retry',

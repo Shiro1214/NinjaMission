@@ -1,5 +1,5 @@
 import { FIELD, GHOST_RADIUS, SHURIKEN_RADIUS } from './layout';
-import { generateRound, type Problem, type ProblemSpec } from './math';
+import { generateDistractors, generateRound, type Problem, type ProblemSpec } from './math';
 import { createRng, type Rng } from './rng';
 import { multiplierFor, pointsForHit, starsFor } from './scoring';
 
@@ -17,6 +17,7 @@ export interface LevelParams {
 }
 
 export interface RunConfig {
+  questions?: readonly Problem[];
   /** Problems in the stage; null = keep going until the player stops (Practice) or runs out of hearts (Endless). */
   problems: number | null;
   /** Boss stages end when this many correct answers have been reached. */
@@ -100,7 +101,7 @@ export const TIMING = {
 export const SHURIKEN_SPEED = 1500;
 const ASSIST_RADIUS = 130;
 const HOMING_TURN_RATE = 4.5; // rad/s
-const MAX_STEP_MS = 1000 / 120;
+const MAX_STEP_MS = 5;
 export const RELAXED_SPEED = 0.6;
 
 export class StageRun {
@@ -310,7 +311,11 @@ export class StageRun {
   private spawnProblem(): void {
     this.problemIndex += 1;
     const params = this.config.level({ problemIndex: this.problemIndex, correct: this.correct });
-    const round = generateRound(params.spec, params.options, this.rng, this.problem ?? undefined);
+    const question = this.config.questions?.[this.problemIndex];
+    const round = question ? {
+      problem: question,
+      options: this.rng.shuffle([question.answer, ...generateDistractors(question, params.options - 1, this.rng)]),
+    } : generateRound(params.spec, params.options, this.rng, this.problem ?? undefined);
     this.problem = round.problem;
     this.groupAgeMs = 0;
     this.groupSpeed = params.speed * (this.config.relaxed ? RELAXED_SPEED : 1);
@@ -323,12 +328,13 @@ export class StageRun {
     const scale = movement === 'dasher' ? 0.88 : 1;
 
     this.ghosts = round.options.map((value, i) => {
-      const laneY = first + gap * i + this.rng.range(-10, 10);
+      const laneY = first + gap * i + this.rng.range(-4, 4);
       return {
         id: this.nextId++,
         value,
         correct: value === round.problem.answer,
-        x: FIELD.spawnX + this.rng.range(0, 150),
+        // Stagger crowded formations so adjacent silhouettes stay distinct mid-zigzag.
+        x: FIELD.spawnX - (n >= 5 ? (i % 2) * 84 + this.rng.range(0, 10) : this.rng.range(0, 94)),
         y: laneY,
         laneY,
         movement,
@@ -374,7 +380,9 @@ export class StageRun {
         }
       }
       g.x -= this.groupSpeed * speedFactor * sdt;
-      g.y = Math.min(FIELD.laneBottom, Math.max(FIELD.laneTop, g.laneY + offset));
+      // Bend the formation around its centre instead of stacking neighbours at the edges.
+      const edge = Math.min(g.laneY - FIELD.laneTop, FIELD.laneBottom - g.laneY);
+      g.y = g.laneY + offset * Math.min(1, Math.max(0, edge / 230));
     }
   }
 

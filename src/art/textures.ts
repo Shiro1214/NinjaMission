@@ -1,11 +1,7 @@
 import Phaser from 'phaser';
 import { ART } from './palette';
 
-/**
- * All sprites are drawn in code at boot and cached as textures, so the game ships with no
- * bitmap art and every piece shares one style: rounded shapes, soft shading, thick ink outlines.
- * Any of these keys can later be replaced by a real image with the same name.
- */
+/** Gameplay sprites are drawn at boot and cached as textures. */
 export const TEX = {
   ghost: 'ghost',
   ghostGlow: 'ghost-glow',
