@@ -58,7 +58,7 @@ export class Hud {
     this.streakText = scene.add
       .text(0, -1, '', { fontFamily: FONT_FAMILY, fontSize: '26px', fontStyle: '700', color: CSS.ink })
       .setOrigin(0.5);
-    this.streakBadge = scene.add.container(GAME_WIDTH - 160, 172, [badgeBg, this.streakText]).setDepth(50).setVisible(false);
+    this.streakBadge = scene.add.container(160, 128, [badgeBg, this.streakText]).setDepth(50).setVisible(false);
 
     for (let i = 0; i < opts.ammo; i++) {
       this.ammoIcons.push(scene.add.image(64 + i * 42, 462, opts.shurikenTexture ?? TEX.shuriken).setScale(0.8).setDepth(50));
@@ -97,7 +97,7 @@ export class Hud {
     if (this.totalProblems === null) return;
     this.dots.removeAll(true);
     const n = this.totalProblems;
-    const gap = 34;
+    const gap = Math.min(34, 510 / n);
     for (let i = 0; i < n; i++) {
       const x = (i - (n - 1) / 2) * gap;
       const o = outcomes[i];

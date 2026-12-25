@@ -1,0 +1,56 @@
+NINJA MISSION
+A single-player arithmetic adventure for ages 6–11
+
+Open Ninja-Mission.html in a desktop browser. The game runs offline.
+On touch screens, play in landscape. Progress stays in the browser and
+may depend on where the file is saved.
+
+A ghost is carrying the answer. Can you spot it before it slips past
+your ninja? A quick throw builds a streak. A missed throw becomes a
+second chance to see how the numbers fit together.
+
+A short playthrough
+
+1. Choose Play, then Go! The first six questions are a safe introduction.
+   Tap or click a ghost. With a keyboard, use the up and down arrows to
+   pick a ghost and Space to throw. Escape pauses play.
+
+2. Try one wrong answer. Watch the correct ghost light up, then finish
+   the stage. Choose Review to solve the missed question with a picture
+   and no timer. Your original score stays intact.
+
+3. To explore a later skill straight away, choose Practice from the
+   title screen. Pick division and a favourite times table. Choose Done
+   to see the summary. The gear menu on the title screen offers slower
+   play, reduced motion and optional device speech.
+
+Spirit Grove
+
+Finish the tutorial to bring Kiko home. In stage two, get three answers
+right, then tap Kiko or press F to freeze the ghosts. Choose companions
+in Spirit Grove on the map or in the Dojo. Each world has its own trial.
+
+Sensei Studio
+
+Choose Sensei Studio on the title screen. Select Try a sample and then
+Save & play. The five-question Moonlight challenge needs four correct
+answers to defeat the boss. Miss one question and open Results at the
+end to turn that question into a new practice mission.
+
+Create your own set by typing or pasting questions, or use Generate.
+Missions and the last ten attempts per mission stay in this browser.
+Anyone using the same browser can edit them. Use My missions to replay.
+
+The full game
+
+Five worlds cover addition, subtraction, multiplication, division and
+mixed practice. Each world ends in a boss encounter. Stars unlock new
+looks in the Dojo. Clearing Addition Dojo opens Endless mode.
+
+No account, ads or in-game purchases.
+
+Production notes
+
+This is a web build by HengLong Sun. Rin, the spirits and landscapes
+use AI-generated artwork. Numbered ghosts, effects and music are created
+in code. Engine and font notices are included in the HTML file.

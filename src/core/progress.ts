@@ -34,6 +34,7 @@ export interface SaveData {
   scores: Record<string, number>;
   endlessBest: number;
   settings: Settings;
+  companion: number;
   cosmetics: Cosmetics;
   /** Bumped by Reset progress, so runs started before a reset can't write into the fresh save. */
   generation: number;
@@ -57,6 +58,7 @@ export function defaultSave(): SaveData {
     scores: {},
     endlessBest: 0,
     settings: { ...DEFAULT_SETTINGS },
+    companion: 0,
     cosmetics: { scarf: 'red', shuriken: 'classic' },
     generation: 0,
   };
@@ -114,6 +116,7 @@ function sanitize(raw: unknown): SaveData {
       reduceMotion: bool(s.reduceMotion, DEFAULT_SETTINGS.reduceMotion),
       readAloud: bool(s.readAloud, DEFAULT_SETTINGS.readAloud),
     },
+    companion: typeof r.companion === 'number' && WORLDS[r.companion] ? r.companion : 0,
     cosmetics: {
       scarf: typeof c.scarf === 'string' ? c.scarf : base.cosmetics.scarf,
       shuriken: typeof c.shuriken === 'string' ? c.shuriken : base.cosmetics.shuriken,
@@ -258,6 +261,18 @@ export class Progress {
     this.data.cosmetics = { ...this.data.cosmetics, [kind]: id };
     this.save();
     return true;
+  }
+
+  rescued(world: number): boolean {
+    const first = WORLDS[world]?.stages[0];
+    return !!first && this.starsFor(first.id) > 0;
+  }
+
+  chooseCompanion(world: number): void {
+    this.sync();
+    if (!this.rescued(world)) return;
+    this.data.companion = world;
+    this.save();
   }
 
   updateSettings(patch: Partial<Settings>): void {

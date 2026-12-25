@@ -181,3 +181,17 @@ describe('Progress', () => {
     expect(p.suggestedStage()).toBe('w1-s2');
   });
 });
+
+it('restores friends from prior saves and forgets the companion on reset', () => {
+  const store = new MemoryStore();
+  const stars = Object.fromEntries(Array.from({ length: 8 }, (_, i) => ['w1-s' + (i + 1), 1]));
+  store.setItem(SAVE_KEY, JSON.stringify({ version: 1, stars: { ...stars, 'w2-s1': 1 } }));
+  const p = new Progress(store);
+  expect(p.rescued(0)).toBe(true);
+  p.chooseCompanion(1);
+  p.chooseCompanion(4);
+  expect(new Progress(store).data.companion).toBe(1);
+  p.reset();
+  expect(p.rescued(1)).toBe(false);
+  expect(p.data.companion).toBe(0);
+});

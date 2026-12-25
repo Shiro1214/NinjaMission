@@ -4,7 +4,35 @@ A math-practice game for kids aged 6–11. Tap to throw shurikens at the ghost c
 
 **▶ Play it: [shiro1214.github.io/NinjaMission](https://shiro1214.github.io/NinjaMission/)** (works on phones, tablets and desktop browsers)
 
-![Gameplay: after a mistake the right ghost glows and the worked answer is shown](docs/screenshots/review.jpg)
+![Addition Dojo tutorial](docs/screenshots/game.jpg)
+
+Run `npm run demo` after installing dependencies to make a standalone copy of the current build. Open `dist/Ninja-Mission.html` directly in a browser. The hosted version may differ until deployment.
+
+## Spirit Grove
+
+Help Rin bring five spirits home. Clear the first stage of each world to rescue its companion. Visit **Spirit Grove** from the map or Dojo to pick a friend. Each lit lantern marks a cleared stage.
+
+In the campaign, three correct answers charge a freeze. Tap your companion or press **F** during a question to hold the ghosts still for up to five seconds. Shots keep flying. A freeze ends when the question is resolved, and the next correct answer starts refilling the charge.
+
+Each spirit runs a different trial. Kiko accelerates, Boba moves to a beat, Yuki slides backwards, Momo swoops, and Luna cycles through all four patterns.
+
+![Spirit Grove with all five friends rescued](docs/screenshots/grove.jpg)
+
+## Sensei Studio
+
+From the title screen choose **Sensei Studio → Try a sample → Save & play** for a five-question boss battle. Parents can type or paste 1–20 questions in order, or generate a set using an operation, number range and selected tables. Use one question per line or separate them with commas. Examples include `8+4`, `14-6`, `3x5` and `20/4`. The game checks supplied answers. Addition and subtraction stay within 100, and multiplication and division use whole-number facts through 12 × 12.
+
+Choose any world, two to five ghosts, untimed play or approximate timing. Relaxed mode extends timed questions. Each question appears once. Finishing shows the optional message and reward, and 80% accuracy defeats an optional boss. Rewards are promises for a parent to fulfil. Custom play leaves campaign progress unchanged.
+
+**My missions** appears on the title screen and unlocked maps after saving. Use **Results** to see the last ten attempts per mission and create a follow-up from missed questions. Editing the question list asks before clearing results. Studio data stays in the same browser and is separate from campaign reset. Anyone using the same browser can manage missions. Delete a mission in Studio to remove its history.
+
+![Sensei Studio editor](docs/screenshots/studio.jpg)
+
+## A second chance
+
+The results screen offers **Review** after a mistake. Players can revisit up to six distinct missed questions from a regular run or all distinct misses in a Studio mission, at their own pace. Dots show how to combine sets, cross out a subtracted amount, count equal rows or split a total into groups. Solving these questions leaves the original stars and score intact.
+
+![A visual hint during untimed review](docs/screenshots/review.jpg)
 
 ## Before and after
 
@@ -34,6 +62,7 @@ Version 1 was an Android app (Java, 2023–2024). Version 2 is a rebuild for the
 - **Practice mode:** a parent or child picks an operation and number range or times tables and drills freely.
 - **The Dojo:** stars unlock 6 scarf colours and 4 shuriken designs.
 - **Accessibility:**
+  - Press ↑ or ↓ to select a ghost and Space or Enter to throw. Escape pauses the game.
   - Large outlined text, and right or wrong is never shown by colour alone.
   - **Relaxed mode** (slower ghosts, more time for stars) and **Reduce motion**.
   - Optional **read-aloud** of each problem.
@@ -72,7 +101,7 @@ npm run test:e2e   # headless browser smoke test against the production build
   - Endless and Practice difficulty
   - cosmetics
 - **`src/scenes/`** renders that state and turns taps into core calls.
-- **All art is drawn in code** (`src/art/`), so there are no image assets. Any texture key can be replaced by a real image later.
+- WebP illustrations in `src/art/worlds/` provide the five landscapes, companions and ninja poses. Ghosts, shurikens and effects are drawn in code.
 - **Sound effects and music are synthesised with the Web Audio API** (`src/audio/`), so there are no audio files to license.
 - **CI** (`.github/workflows/ci.yml`) runs typecheck, lint, unit tests, build and the smoke test on every pull request.
 - **Deployment** (`.github/workflows/deploy.yml`) publishes `master` to GitHub Pages. This needs a one-time setting: **Settings → Pages → Source: GitHub Actions**.
@@ -86,7 +115,7 @@ The v1 Android project is preserved in [`legacy/android/`](legacy/android/) and 
 
 - Font: [Fredoka](https://fonts.google.com/specimen/Fredoka) (SIL Open Font License), self-hosted via [Fontsource](https://fontsource.org/).
 - Engine: [Phaser](https://phaser.io/) (MIT).
-- Art, sound effects and music are original and generated in code for this project.
+- Rin, the five guardian spirits and the landscapes were generated with OpenAI image generation for this project. The numbered ghosts, music and sound effects are generated in code.
 
 ## License
 

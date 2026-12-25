@@ -1,3 +1,5 @@
+import { music } from '../audio/music';
+import { SPIRITS } from '../core/spirits';
 import Phaser from 'phaser';
 import { createBackdrop, type Backdrop } from '../art/backgrounds';
 import { TEX } from '../art/textures';
@@ -29,13 +31,15 @@ export class StageIntroScene extends Phaser.Scene {
       this.scene.start('WorldMap');
       return;
     }
+    music.setWorld(stage.world);
     this.backdrop = createBackdrop(this, world.theme);
     this.add.rectangle(0, 0, GAME_WIDTH, GAME_HEIGHT, COLORS.nightDeep, 0.45).setOrigin(0);
     const cx = GAME_WIDTH / 2;
+    const spirit = SPIRITS[stage.world]!;
     const card = this.add.container(0, 0);
     card.add(panel(this, cx, 362, 660, 556, { radius: 36 }));
     card.add(label(this, cx, 136, world.name, { size: 34, color: CSS.ink, stroke: CSS.paper, strokeThickness: 0 }));
-    card.add(label(this, cx, 200, stage.boss ? STRINGS.bossStage : STRINGS.stage(stage.index + 1), { size: 72, weight: '700', color: CSS.gold, strokeThickness: 12 }));
+    card.add(label(this, cx, 200, stage.boss ? spirit.name + '’s trial' : STRINGS.stage(stage.index + 1), { size: 72, weight: '700', color: CSS.gold, strokeThickness: 12 }));
 
     // Focus pill
     const pill = this.add.graphics();
@@ -44,11 +48,11 @@ export class StageIntroScene extends Phaser.Scene {
     card.add(pill);
     card.add(label(this, cx, 285, stage.focus.replace(/^Boss: /, ''), { size: 36, weight: '700', color: CSS.paper, stroke: CSS.ink, strokeThickness: 0 }));
 
-    if (stage.boss) {
-      const boss = this.add.image(cx, 396, TEX.bossFace).setScale(1.1);
+    if (stage.boss || stage.index === 0) {
+      const boss = this.add.image(cx, 389, 'spirit' + stage.world).setDisplaySize(116, 116);
       card.add(boss);
-      card.add(label(this, cx, 470, STRINGS.bossIntro, { size: 30, color: CSS.ink, stroke: CSS.paper, strokeThickness: 0 }));
-      this.tweens.add({ targets: boss, y: 386, duration: 900, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
+      card.add(label(this, cx, 475, stage.boss ? spirit.trial : spirit.story, { wrapWidth: 590, size: 28, color: CSS.ink, stroke: CSS.paper, strokeThickness: 0 }));
+      this.tweens.add({ targets: boss, y: 383, duration: 900, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
     } else {
       for (let i = 0; i < stage.options; i++) {
         const ghost = this.add.image(cx + (i - (stage.options - 1) / 2) * 76, 396, TEX.ghost).setScale(0.55);

@@ -1,3 +1,4 @@
+import { ALL_STAGES, BOSS_HEALTH, levelFor } from './catalogue';
 import { describe, expect, it } from 'vitest';
 import { FIELD } from './layout';
 import { StageRun, TIMING, type LevelParams, type RunConfig, type RunEvent } from './stageRun';
@@ -224,7 +225,8 @@ describe('StageRun review fixes', () => {
   it('cannot hit a ghost whose number is still off screen', () => {
     const run = makeRun();
     runUntil(run, () => run.phase === 'active');
-    // Ghosts spawn past the right edge; a tap at the very edge must not hit them yet.
+    // Force the whole formation off screen to exercise the visibility guard.
+    for (const ghost of run.ghosts) ghost.x = FIELD.width + 100;
     expect(run.ghosts.every((g) => g.x > FIELD.width - 30)).toBe(true);
     run.throwAt(FIELD.width - 1, run.ghosts[0]?.y ?? 300);
     run.update(400);
@@ -269,4 +271,43 @@ describe('StageRun review fixes', () => {
       }
     }
   });
+});
+
+describe('campaign playthrough', () => {
+  it.each(ALL_STAGES)('can earn three stars on $id with visible targets', (stage) => {
+    const run = makeRun({
+      seed: stage.world * 8 + stage.index + 1,
+      problems: stage.boss ? null : stage.problems,
+      goalCorrect: stage.boss ? BOSS_HEALTH : null,
+      targetMs: stage.targetMs,
+      level: ({ problemIndex }) => levelFor(stage, problemIndex),
+    });
+    for (let i = 0; i < (stage.boss ? BOSS_HEALTH : stage.problems); i++) {
+      runUntil(run, has('problem-start'));
+      expect(run.ghosts.every((g) => g.x + 60 <= FIELD.width && g.y + 56 <= FIELD.height)).toBe(true);
+      for (let frame = 0; frame < 60; frame++) run.update(16);
+      hit(run, 'correct');
+      finishProblem(run);
+    }
+    expect(run.result()).toMatchObject({ completed: true, mistakes: 0, stars: 3 });
+  });
+});
+
+it('banks a companion freeze for the next question without stopping throws', () => {
+  const run = makeRun({ companion: true });
+  for (let i = 0; i < 3; i++) {
+    waitForProblem(run);
+    expect(run.freeze()).toBe(false);
+    hit(run, 'correct');
+    finishProblem(run);
+  }
+  waitForProblem(run);
+  const before = run.ghosts.map(g => [g.x, g.y]);
+  expect(run.freeze()).toBe(true);
+  expect(run.freeze()).toBe(false);
+  for (let i = 0; i < 16; i++) run.update(250);
+  expect(run.ghosts.map(g => [g.x, g.y])).toEqual(before);
+  hit(run, 'correct');
+  expect(run.freezeMs).toBe(0);
+  expect(run.charge).toBe(1);
 });

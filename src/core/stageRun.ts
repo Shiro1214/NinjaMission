@@ -1,10 +1,10 @@
 import { FIELD, GHOST_RADIUS, SHURIKEN_RADIUS } from './layout';
-import { generateRound, type Problem, type ProblemSpec } from './math';
+import { generateDistractors, generateRound, type Problem, type ProblemSpec } from './math';
 import { createRng, type Rng } from './rng';
 import { multiplierFor, pointsForHit, starsFor } from './scoring';
 
 /** How a group of ghosts moves across the field. */
-export type Movement = 'drifter' | 'zigzag' | 'dasher';
+export type Movement = 'drifter' | 'zigzag' | 'dasher' | 'spark' | 'pulse' | 'glide' | 'swoop';
 
 /** Difficulty for one problem. Stages return the same params every time; Endless ramps them up. */
 export interface LevelParams {
@@ -17,6 +17,8 @@ export interface LevelParams {
 }
 
 export interface RunConfig {
+  companion?: boolean;
+  questions?: readonly Problem[];
   /** Problems in the stage; null = keep going until the player stops (Practice) or runs out of hearts (Endless). */
   problems: number | null;
   /** Boss stages end when this many correct answers have been reached. */
@@ -100,12 +102,22 @@ export const TIMING = {
 export const SHURIKEN_SPEED = 1500;
 const ASSIST_RADIUS = 130;
 const HOMING_TURN_RATE = 4.5; // rad/s
-const MAX_STEP_MS = 1000 / 120;
+const MAX_STEP_MS = 5;
 export const RELAXED_SPEED = 0.6;
 
 export class StageRun {
   config: RunConfig;
   private readonly rng: Rng;
+
+  charge = 0;
+  freezeMs = 0;
+
+  freeze(): boolean {
+    if (this.phase !== 'active' || this.charge < 3) return false;
+    this.charge = 0;
+    this.freezeMs = 5000;
+    return true;
+  }
 
   phase: Phase = 'waiting';
   hearts: number | null;
@@ -256,7 +268,8 @@ export class StageRun {
         if (this.phaseMs >= TIMING.waitMs) this.spawnProblem();
         break;
       case 'active':
-        this.moveGhosts(dt, 1);
+        if (this.freezeMs > 0) this.freezeMs = Math.max(0, this.freezeMs - dt);
+        else this.moveGhosts(dt, 1);
         this.moveShurikens(dt);
         this.checkHits();
         if (this.phase === 'active') this.checkEscape();
@@ -283,6 +296,7 @@ export class StageRun {
   }
 
   private setPhase(p: Phase): void {
+    this.freezeMs = 0;
     this.phase = p;
     this.phaseMs = 0;
     this.phaseProgress = 0;
@@ -310,7 +324,11 @@ export class StageRun {
   private spawnProblem(): void {
     this.problemIndex += 1;
     const params = this.config.level({ problemIndex: this.problemIndex, correct: this.correct });
-    const round = generateRound(params.spec, params.options, this.rng, this.problem ?? undefined);
+    const question = this.config.questions?.[this.problemIndex];
+    const round = question ? {
+      problem: question,
+      options: this.rng.shuffle([question.answer, ...generateDistractors(question, params.options - 1, this.rng)]),
+    } : generateRound(params.spec, params.options, this.rng, this.problem ?? undefined);
     this.problem = round.problem;
     this.groupAgeMs = 0;
     this.groupSpeed = params.speed * (this.config.relaxed ? RELAXED_SPEED : 1);
@@ -323,12 +341,13 @@ export class StageRun {
     const scale = movement === 'dasher' ? 0.88 : 1;
 
     this.ghosts = round.options.map((value, i) => {
-      const laneY = first + gap * i + this.rng.range(-10, 10);
+      const laneY = first + gap * i + this.rng.range(-4, 4);
       return {
         id: this.nextId++,
         value,
         correct: value === round.problem.answer,
-        x: FIELD.spawnX + this.rng.range(0, 150),
+        // Stagger crowded formations so adjacent silhouettes stay distinct mid-zigzag.
+        x: FIELD.spawnX - (n >= 5 ? (i % 2) * 84 + this.rng.range(0, 10) : this.rng.range(0, 94)),
         y: laneY,
         laneY,
         movement,
@@ -356,6 +375,19 @@ export class StageRun {
       let speedFactor = 1;
       let offset = 0;
       switch (g.movement) {
+        case 'spark':
+          speedFactor = Math.min(1.85, 0.45 + t * 0.18);
+          break;
+        case 'pulse':
+          speedFactor = t % 1.8 < 0.9 ? 1.9 : 0;
+          break;
+        case 'glide':
+          speedFactor = 1 + 1.65 * Math.cos(t * 3);
+          break;
+        case 'swoop':
+          speedFactor = 0.95 + 0.65 * Math.sin(t * 4);
+          offset = 55 * Math.sin(t * 4);
+          break;
         case 'drifter':
           offset = Math.sin(t * 2.2 + g.id) * 10;
           break;
@@ -374,7 +406,9 @@ export class StageRun {
         }
       }
       g.x -= this.groupSpeed * speedFactor * sdt;
-      g.y = Math.min(FIELD.laneBottom, Math.max(FIELD.laneTop, g.laneY + offset));
+      // Bend the formation around its centre instead of stacking neighbours at the edges.
+      const edge = Math.min(g.laneY - FIELD.laneTop, FIELD.laneBottom - g.laneY);
+      g.y = g.laneY + offset * Math.min(1, Math.max(0, edge / 230));
     }
   }
 
@@ -419,6 +453,7 @@ export class StageRun {
   private onCorrect(g: GhostState): void {
     g.state = 'hit';
     this.correct += 1;
+    if (this.config.companion) this.charge = Math.min(3, this.charge + 1);
     this.streak += 1;
     this.bestStreak = Math.max(this.bestStreak, this.streak);
     this.answerMsTotal += this.elapsedMs - this.problemStartMs;

@@ -2,8 +2,8 @@
 export const FIELD = {
   width: 1280,
   height: 720,
-  /** Ghosts spawn just past the right edge. */
-  spawnX: 1340,
+  /** All choices appear together so reading time is independent of movement speed. */
+  spawnX: 1200,
   /** When the correct ghost's centre crosses this line, it has escaped past the ninja. */
   escapeX: 190,
   /** Vertical band ghosts travel in (below the problem banner). */

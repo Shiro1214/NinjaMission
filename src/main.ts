@@ -1,3 +1,6 @@
+import { GroveScene } from './scenes/GroveScene';
+import { StudioScene } from './scenes/StudioScene';
+import { ReviewScene } from './scenes/ReviewScene';
 import '@fontsource/fredoka/500.css';
 import '@fontsource/fredoka/600.css';
 import '@fontsource/fredoka/700.css';
@@ -29,7 +32,7 @@ const game = new Phaser.Game({
   },
   input: { activePointers: 3 },
   render: { antialias: true, roundPixels: false },
-  scene: [BootScene, TitleScene, WorldMapScene, StageIntroScene, GameScene, ResultsScene, PauseScene, SettingsScene, PracticeSetupScene, DojoScene],
+  scene: [BootScene, GroveScene, StudioScene, TitleScene, WorldMapScene, StageIntroScene, GameScene, ResultsScene, ReviewScene, PauseScene, SettingsScene, PracticeSetupScene, DojoScene],
 });
 
 // Background music starts with the first tap (browsers block audio before that).
@@ -53,7 +56,7 @@ const syncOrientation = (): void => {
     game.resume();
     if (audio.context) music.start();
     // The scale manager doesn't track resizes while paused, so re-fit once the game is back.
-    requestAnimationFrame(() => game.scale.refresh());
+    requestAnimationFrame(() => { if (game.canvas) game.scale.refresh(); });
   }
 };
 portraitPhone.addEventListener('change', syncOrientation);

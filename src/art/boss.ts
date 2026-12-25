@@ -1,9 +1,9 @@
 import Phaser from 'phaser';
-import { STRINGS } from '../strings';
+import { SPIRITS } from '../core/spirits';
 import { label } from '../ui/text';
 import { COLORS, GAME_WIDTH } from '../ui/theme';
 import type { Effects } from './effects';
-import { TEX } from './textures';
+
 
 /** The big spirit floating behind the ghosts on a boss stage, with its health bar. */
 export class BossView {
@@ -16,16 +16,16 @@ export class BossView {
   private t = 0;
   private defeated = false;
 
-  constructor(scene: Phaser.Scene, max: number) {
+  constructor(scene: Phaser.Scene, max: number, world: number) {
     this.scene = scene;
     this.max = max;
     this.health = max;
     this.shown = max;
-    this.sprite = scene.add.image(1040, 400, TEX.boss).setDepth(5).setAlpha(0).setScale(1.15);
+    this.sprite = scene.add.image(967, 412, 'spirit' + world).setDepth(5).setAlpha(0).setDisplaySize(328, 328);
     // Faint enough that the ghosts' numbers in front stay easy to read.
-    scene.tweens.add({ targets: this.sprite, alpha: 0.5, duration: 800 });
+    scene.tweens.add({ targets: this.sprite, alpha: 0.68, duration: 800 });
     this.bar = scene.add.graphics().setDepth(50);
-    label(scene, GAME_WIDTH / 2 - 250, 148, STRINGS.bossLabel, { size: 26, weight: '700' }).setDepth(51);
+    label(scene, GAME_WIDTH / 2 - 250, 148, SPIRITS[world]!.name, { size: 26, weight: '700' }).setDepth(51);
     this.drawBar();
   }
 
@@ -63,7 +63,7 @@ export class BossView {
       this.scene.time.delayedCall(i * 160, () => fx.burst(this.sprite.x + Phaser.Math.Between(-80, 80), this.sprite.y + Phaser.Math.Between(-90, 90), true));
     }
     this.sprite.setAlpha(1);
-    this.scene.tweens.add({ targets: this.sprite, scale: 1.6, alpha: 0, angle: 20, duration: 900, delay: 300, ease: 'Quad.In' });
+    this.scene.tweens.add({ targets: this.sprite, scale: 0.16, alpha: 0, angle: 20, duration: 900, delay: 300, ease: 'Quad.In' });
   }
 
   update(dtMs: number): void {

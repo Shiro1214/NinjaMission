@@ -1,11 +1,7 @@
 import Phaser from 'phaser';
 import { ART } from './palette';
 
-/**
- * All sprites are drawn in code at boot and cached as textures, so the game ships with no
- * bitmap art and every piece shares one style: rounded shapes, soft shading, thick ink outlines.
- * Any of these keys can later be replaced by a real image with the same name.
- */
+/** Gameplay sprites are drawn at boot and cached as textures. */
 export const TEX = {
   ghost: 'ghost',
   ghostGlow: 'ghost-glow',
@@ -16,12 +12,8 @@ export const TEX = {
   starEmpty: 'star-empty',
   spark: 'spark',
   puff: 'puff',
-  ninjaBody: 'ninja-body',
-  ninjaArm: 'ninja-arm',
   check: 'mark-check',
   lock: 'lock',
-  boss: 'boss',
-  bossFace: 'boss-face',
   hand: 'hand',
   iconPause: 'icon-pause',
   iconSound: 'icon-sound',
@@ -162,58 +154,6 @@ function drawStar(g: G, fill: number, shine: boolean): void {
   g.strokePoints(pts, true);
 }
 
-function drawNinjaBody(g: G): void {
-  // 160×190 canvas; feet at the bottom, head on top.
-  const cx = 80;
-  // Legs
-  g.fillStyle(ART.ninjaShade, 1);
-  g.fillRoundedRect(cx - 34, 150, 28, 34, 10);
-  g.fillRoundedRect(cx + 6, 150, 28, 34, 10);
-  // Body
-  g.fillStyle(ART.ninja, 1);
-  g.fillRoundedRect(cx - 42, 100, 84, 64, 22);
-  // Belt
-  g.fillStyle(ART.belt, 1);
-  g.fillRect(cx - 42, 136, 84, 10);
-  // Head
-  g.fillStyle(ART.ninja, 1);
-  g.fillCircle(cx, 66, 46);
-  // Face opening
-  g.fillStyle(ART.skin, 1);
-  g.fillRoundedRect(cx - 36, 52, 72, 28, 14);
-  // Eyes (determined)
-  g.fillStyle(ART.ink, 1);
-  g.fillEllipse(cx - 14 + 6, 66, 11, 14);
-  g.fillEllipse(cx + 14 + 6, 66, 11, 14);
-  g.fillStyle(ART.white, 1);
-  g.fillCircle(cx - 6, 62, 2.5);
-  g.fillCircle(cx + 22, 62, 2.5);
-  // Brows
-  g.lineStyle(4, ART.ink, 1);
-  g.lineBetween(cx - 18, 54, cx - 2, 58);
-  g.lineBetween(cx + 30, 54, cx + 14, 58);
-  // (The headband is drawn by the Ninja view so it can match the chosen scarf colour.)
-  // Outlines
-  g.lineStyle(5, ART.ink, 1);
-  g.strokeCircle(cx, 66, 46);
-  g.strokeRoundedRect(cx - 42, 100, 84, 64, 22);
-  g.strokeRoundedRect(cx - 34, 150, 28, 34, 10);
-  g.strokeRoundedRect(cx + 6, 150, 28, 34, 10);
-  g.lineStyle(3, ART.ink, 1);
-  g.strokeRoundedRect(cx - 36, 52, 72, 28, 14);
-}
-
-function drawNinjaArm(g: G): void {
-  // Pivot at (14,14); arm points right.
-  g.fillStyle(ART.ninja, 1);
-  g.fillRoundedRect(4, 4, 56, 22, 11);
-  g.fillStyle(ART.skin, 1);
-  g.fillCircle(62, 15, 11);
-  g.lineStyle(4, ART.ink, 1);
-  g.strokeRoundedRect(4, 4, 56, 22, 11);
-  g.strokeCircle(62, 15, 11);
-}
-
 function drawSoft(g: G, r: number, color: number): void {
   for (let i = r; i > 0; i -= 2) {
     g.fillStyle(color, 0.08 + (1 - i / r) * 0.25);
@@ -260,55 +200,6 @@ function drawLock(g: G): void {
   g.fillStyle(ART.ink, 1);
   g.fillCircle(24, 33, 4);
   g.fillRect(22, 33, 4, 8);
-}
-
-/** The big boss spirit: a horned, grumpy-but-cute ghost. */
-function drawBoss(g: G, s: number): void {
-  const cx = 130 * s;
-  const purple = 0x8f6bff;
-  const shade = 0x6a4ad6;
-  // Horns
-  for (const dir of [-1, 1]) {
-    const hx = cx + dir * 62 * s;
-    const pts = [
-      new Phaser.Math.Vector2(hx - 18 * s * dir, 64 * s),
-      new Phaser.Math.Vector2(hx + 22 * s * dir, 8 * s),
-      new Phaser.Math.Vector2(hx + 16 * s * dir, 74 * s),
-    ];
-    g.fillStyle(0xffe1a8, 1);
-    g.fillPoints(pts, true);
-    g.lineStyle(6 * s, ART.ink, 1);
-    g.strokePoints(pts, true);
-  }
-  g.fillStyle(purple, 1);
-  ghostPath(g, cx, 30 * s, 110 * s, 230 * s);
-  g.fillPath();
-  g.fillStyle(shade, 0.6);
-  g.fillEllipse(cx + 58 * s, 170 * s, 70 * s, 130 * s);
-  g.fillStyle(purple, 1);
-  g.fillEllipse(cx + 26 * s, 160 * s, 90 * s, 140 * s);
-  g.lineStyle(8 * s, ART.ink, 1);
-  ghostPath(g, cx, 30 * s, 110 * s, 230 * s);
-  g.strokePath();
-  // Angry brows and eyes
-  g.fillStyle(ART.white, 1);
-  g.fillEllipse(cx - 40 * s, 112 * s, 44 * s, 38 * s);
-  g.fillEllipse(cx + 40 * s, 112 * s, 44 * s, 38 * s);
-  g.fillStyle(ART.ink, 1);
-  g.fillCircle(cx - 34 * s, 116 * s, 11 * s);
-  g.fillCircle(cx + 34 * s, 116 * s, 11 * s);
-  g.lineStyle(9 * s, ART.ink, 1);
-  g.lineBetween(cx - 70 * s, 82 * s, cx - 18 * s, 98 * s);
-  g.lineBetween(cx + 70 * s, 82 * s, cx + 18 * s, 98 * s);
-  // Grin with little fangs
-  g.fillStyle(ART.ink, 1);
-  g.fillRoundedRect(cx - 44 * s, 152 * s, 88 * s, 34 * s, 16 * s);
-  g.fillStyle(ART.white, 1);
-  g.fillTriangle(cx - 30 * s, 152 * s, cx - 18 * s, 152 * s, cx - 24 * s, 166 * s);
-  g.fillTriangle(cx + 18 * s, 152 * s, cx + 30 * s, 152 * s, cx + 24 * s, 166 * s);
-  g.fillStyle(ART.cheek, 0.6);
-  g.fillEllipse(cx - 78 * s, 146 * s, 26 * s, 14 * s);
-  g.fillEllipse(cx + 78 * s, 146 * s, 26 * s, 14 * s);
 }
 
 /** A friendly pointing glove for the tutorial (fingertip at top-left). */
@@ -404,8 +295,6 @@ export function createTextures(scene: Phaser.Scene): void {
   make(scene, TEX.iconGear, 64, 64, drawGear);
   make(scene, TEX.iconHome, 64, 64, drawHome);
   make(scene, TEX.lock, 48, 52, drawLock);
-  make(scene, TEX.boss, 260, 270, (g) => drawBoss(g, 1));
-  make(scene, TEX.bossFace, 104, 108, (g) => drawBoss(g, 0.4));
   make(scene, TEX.ghost, GHOST_TEX_W, GHOST_TEX_H, drawGhost);
   make(scene, TEX.ghostGlow, 180, 180, drawGhostGlow);
   make(scene, TEX.shuriken, 48, 48, (g) => drawShuriken(g));
@@ -418,8 +307,6 @@ export function createTextures(scene: Phaser.Scene): void {
   make(scene, TEX.starEmpty, 100, 100, (g) => drawStar(g, ART.starEmpty, false));
   make(scene, TEX.spark, 16, 16, (g) => drawSoft(g, 8, ART.white));
   make(scene, TEX.puff, 64, 64, (g) => drawSoft(g, 32, ART.white));
-  make(scene, TEX.ninjaBody, 160, 190, drawNinjaBody);
-  make(scene, TEX.ninjaArm, 76, 30, drawNinjaArm);
   make(scene, TEX.check, 60, 60, drawCheck);
   make(scene, TEX.cross, 60, 60, drawCross);
 }

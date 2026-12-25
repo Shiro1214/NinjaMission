@@ -1,3 +1,5 @@
+import { SPIRITS } from '../core/spirits';
+import { bossGoal, type Mission } from '../core/studio';
 import Phaser from 'phaser';
 import { TEX } from '../art/textures';
 import { audio } from '../audio/sfx';
@@ -31,9 +33,10 @@ export class ResultsScene extends Phaser.Scene {
     dim.setAlpha(0);
     this.tweens.add({ targets: dim, alpha: 1, duration: 250 });
     this.root = this.add.container(0, 0);
-    this.root.add(panel(this, cx, 362, 720, 600, { radius: 36 }));
+    this.root.add(panel(this, cx, 362, this.payload.missed.length ? 910 : 720, 600, { radius: 36 }));
 
-    if (this.payload.mode === 'endless') this.endless();
+    if (this.payload.mission) this.mission(this.payload.mission);
+    else if (this.payload.mode === 'endless') this.endless();
     else if (this.payload.mode === 'practice') this.practice();
     else this.stage();
 
@@ -86,8 +89,25 @@ export class ResultsScene extends Phaser.Scene {
   private buttons(defs: Array<{ text: string; onClick: () => void; primary?: boolean; disabled?: boolean }>): void {
     const cx = GAME_WIDTH / 2;
     const gap = 210;
+    if (this.payload.missed.length) {
+      const review = button(this, cx - defs.length * gap / 2, 590, STRINGS.review, () => {
+        if (this.leaving) return;
+        this.leaving = true;
+        this.scene.launch('Review', { problems: this.payload.missed });
+        this.scene.pause();
+        this.events.once(Phaser.Scenes.Events.RESUME, (_scene: unknown, data?: { solved: boolean }) => {
+          this.leaving = false;
+          if (data?.solved) {
+            review.setLabel(STRINGS.solved);
+            review.setDisabled(true);
+          }
+        });
+      }, { width: 190, height: 80, color: COLORS.sky, fontSize: 32 });
+      this.root.add(review);
+    }
+
     defs.forEach((d, i) => {
-      const x = cx + (i - (defs.length - 1) / 2) * gap;
+      const x = cx + (this.payload.missed.length ? gap / 2 : 0) + (i - (defs.length - 1) / 2) * gap;
       this.root.add(button(this, x, 590, d.text, d.onClick, { width: 190, height: 80, color: d.primary ? COLORS.gold : COLORS.paper, disabled: d.disabled }));
     });
   }
@@ -111,10 +131,17 @@ export class ResultsScene extends Phaser.Scene {
     } else {
       this.root.add(label(this, GAME_WIDTH / 2, 370, STRINGS.tryAgainSub, { size: 34, color: CSS.ink, stroke: CSS.paper, strokeThickness: 0, wrapWidth: 560 }));
     }
+    const stage = findStage(stageId);
+    const winSpirit = won && stage && (stage.index === 0 || stage.boss) ? SPIRITS[stage.world] : undefined;
+    if (winSpirit) {
+      this.root.add(this.add.image(391, 369, 'spirit' + stage!.world).setDisplaySize(120, 120));
+    }
     const next = nextStage(stageId);
     const canGoNext = won && !!next && progress().isUnlocked(next.id);
     this.ribbon(
-      outcome?.unlockedWorld != null
+      winSpirit && !stage?.boss ? winSpirit.name + ' joined the Spirit Grove!'
+        : winSpirit && !next ? 'All five spirits are home!'
+        : outcome?.unlockedWorld != null
         ? STRINGS.newWorld(WORLDS[outcome.unlockedWorld]?.name ?? '')
         : outcome?.unlockedStageId
           ? STRINGS.newStage
@@ -135,6 +162,28 @@ export class ResultsScene extends Phaser.Scene {
       { text: STRINGS.retry, onClick: () => this.go('Game', { mode: 'stage', stageId }), primary: !won },
       { text: STRINGS.map, onClick: () => this.go('WorldMap', { world }) },
       { text: STRINGS.next, onClick: () => next && this.go('StageIntro', { stageId: next.id }), primary: won, disabled: !canGoNext },
+    ]);
+  }
+
+  private mission(m: Mission): void {
+    const { result, reportFailed } = this.payload;
+    const defeated = m.boss && result.correct >= bossGoal(m);
+    this.title(defeated ? 'Boss defeated!' : 'Mission done!', true);
+    const line = (text: string, y: number, size: number) => {
+      const t = label(this, 640, y, text, { size, color: CSS.ink, strokeThickness: 0 });
+      if (t.width > 650) t.setScale(650 / t.width);
+      this.root.add(t);
+    };
+    line(m.name, 213, 36);
+    line(`${result.correct} / ${result.problemsPlayed} correct   •   ${formatTime(result.elapsedMs)}`, 286, 42);
+    line(m.message || 'You finished every question!', 359, 32);
+    if (m.reward) line('Reward • ' + m.reward, 422, 32);
+    if (reportFailed) line('Result could not be saved.', 496, 28);
+    else if (m.boss && !defeated) line(`Get ${bossGoal(m)} right to beat the boss!`, 496, 30);
+    this.buttons([
+      { text: 'Again', onClick: () => this.go('Game', { mode: 'mission', mission: m }) },
+      { text: 'Results', onClick: () => this.go('Studio', { report: m.id }), disabled: reportFailed },
+      { text: 'Missions', onClick: () => this.go('Studio', { kids: true }), primary: true },
     ]);
   }
 
